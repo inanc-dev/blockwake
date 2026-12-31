@@ -2,12 +2,12 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { formats, translations, type Language } from "@/lib/i18n";
 import { findLabel, shorten } from "@/lib/labels";
 import { addressPath } from "@/lib/paths";
 import { parseSearch } from "@/lib/search";
-import { sizeClass } from "@/lib/size";
+import { rowSize } from "@/lib/size";
 import { AddressName } from "./AddressName";
 import { AlertSettings } from "./AlertSettings";
 import { Amount } from "./Amount";
@@ -33,7 +33,8 @@ export function Addresses({ language }: { language: Language }) {
     if (latestActivity) markSeen();
   }, [latestActivity]);
 
-  const listRef = useFlowingList("activity");
+  const listRef = useRef<HTMLOListElement>(null);
+  useFlowingList(listRef, "activity");
   const party = (address: string | null) => {
     if (!address) return <span className="new-contract">{t.newContract}</span>;
     const name = watchlist.find((w) => w.address === address)?.name;
@@ -146,7 +147,7 @@ export function Addresses({ language }: { language: Language }) {
                       <li
                         key={item.address + item.hash}
                         data-key={item.address + item.hash}
-                        data-size={sizeClass(item.eth)}
+                        {...rowSize(item.eth)}
                       >
                         <Amount
                           eth={item.eth}

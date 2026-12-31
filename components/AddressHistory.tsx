@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import {
   activeCount,
   applyFilter,
@@ -12,7 +12,7 @@ import {
 import { formats, translations, type Language } from "@/lib/i18n";
 import { addressName } from "@/lib/labels";
 import { addressPath } from "@/lib/paths";
-import { sizeClass } from "@/lib/size";
+import { rowSize } from "@/lib/size";
 import { AddressName } from "./AddressName";
 import { Age } from "./Age";
 import { AlertSettings } from "./AlertSettings";
@@ -57,7 +57,8 @@ export function AddressHistory({ address, language }: { address: string; languag
     [transactions, filter.direction],
   );
   const filterKey = `${filter.direction}-${filter.amountOrder}-${oldestFirst !== changing}`;
-  const listRef = useFlowingList(`${filterKey}|${filter.min}|${filter.max}`);
+  const listRef = useRef<HTMLOListElement>(null);
+  useFlowingList(listRef, `${filterKey}|${filter.min}|${filter.max}`);
 
   const changeFilter = (f: HistoryFilter) => {
     setFilter(f);
@@ -198,11 +199,7 @@ export function AddressHistory({ address, language }: { address: string; languag
                   ref={listRef}
                 >
                   {visible.slice(0, limit).map((tx) => (
-                    <li
-                      key={tx.hash}
-                      data-key={tx.hash}
-                      data-size={tx.failed ? 0 : sizeClass(tx.eth)}
-                    >
+                    <li key={tx.hash} data-key={tx.hash} {...rowSize(tx.failed ? 0 : tx.eth)}>
                       <Amount
                         eth={tx.eth}
                         language={language}

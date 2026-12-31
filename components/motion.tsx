@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
 
 const prefersReducedMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 const EASING = "cubic-bezier(0.2, 0.8, 0.2, 1)";
@@ -36,9 +36,36 @@ export function AnimatedNumber({
   return <>{format(shown)}</>;
 }
 
-export function useFlowingList(group: string) {
-  const ref = useRef<HTMLOListElement>(null);
-  const previous = useRef<{ group: string; positions: Map<string, number> } | null>(null);
+export function useFadeOut<T>(value: T, ref: RefObject<HTMLElement | null>) {
+  const [settled, setSettled] = useState(value);
+
+  useEffect(() => {
+    if (value === settled) return;
+    if (!ref.current || prefersReducedMotion() || document.hidden) {
+      setSettled(value);
+      return;
+    }
+    const fade = ref.current.animate(
+      { opacity: 0 },
+      {
+        duration: 140,
+        easing: "ease-in",
+        fill: "forwards",
+      },
+    );
+    fade.onfinish = () => setSettled(value);
+    return () => fade.cancel();
+  }, [value, settled, ref]);
+
+  return settled;
+}
+
+export function useFlowingList(ref: RefObject<HTMLOListElement | null>, group: string, scene = "") {
+  const previous = useRef<{
+    group: string;
+    scene: string;
+    positions: Map<string, number>;
+  } | null>(null);
 
   useLayoutEffect(() => {
     const list = ref.current;
@@ -49,9 +76,31 @@ export function useFlowingList(group: string) {
     const rows = [...list.children] as HTMLElement[];
     const positions = new Map(rows.map((row) => [row.dataset.key ?? "", row.offsetTop]));
     const before = previous.current;
-    previous.current = { group, positions };
+    previous.current = { group, scene, positions };
 
-    if (!before || before.group !== group || prefersReducedMotion() || document.hidden) return;
+    if (!before || prefersReducedMotion() || document.hidden) return;
+
+    if (before.scene !== scene) {
+      for (const [n, row] of rows.entries()) {
+        if (row.getBoundingClientRect().top > innerHeight) break;
+        const delay = Math.min(n, 14) * 25;
+        row.animate([{ opacity: 0 }, { opacity: 1 }], {
+          duration: 320,
+          delay,
+          easing: "ease-out",
+          fill: "backwards",
+        });
+        row.animate([{ transform: "scaleX(0)" }, { transform: "none" }], {
+          duration: 700,
+          delay,
+          easing: EASING,
+          fill: "backwards",
+          pseudoElement: "::after",
+        });
+      }
+      return;
+    }
+    if (before.group !== group) return;
 
     const known = (row: HTMLElement) => before.positions.has(row.dataset.key ?? "");
     const lastKnown = rows.findLastIndex(known);
@@ -79,9 +128,10 @@ export function useFlowingList(group: string) {
           ],
           { duration: 600, easing: EASING },
         );
-        row.animate([{ backgroundColor: "#3f2e82" }, { backgroundColor: "transparent" }], {
-          duration: 2400,
-          easing: "ease-out",
+        row.animate([{ transform: "scaleX(0)" }, { transform: "none" }], {
+          duration: 900,
+          easing: EASING,
+          pseudoElement: "::after",
         });
       } else if (previousTop !== row.offsetTop) {
         row.animate(
@@ -91,6 +141,4 @@ export function useFlowingList(group: string) {
       }
     }
   });
-
-  return ref;
 }

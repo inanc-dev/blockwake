@@ -1,6 +1,13 @@
 "use client";
 
-import { addTransitionType, startTransition, useDeferredValue, useMemo, useState } from "react";
+import {
+  addTransitionType,
+  startTransition,
+  useDeferredValue,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import {
   activeCount,
   amountMatches,
@@ -10,8 +17,8 @@ import {
 } from "@/lib/history-filter";
 import { formats, translations, type Language } from "@/lib/i18n";
 import { findLabel } from "@/lib/labels";
-import { parseSearch } from "@/lib/search";
-import { ratio, sizeClass } from "@/lib/size";
+import { FIRST_BLOCK, parseSearch } from "@/lib/search";
+import { rowSize } from "@/lib/size";
 import type { Block } from "@/lib/types";
 import { AddressName } from "./AddressName";
 import { Age } from "./Age";
@@ -22,12 +29,12 @@ import { CopyButton } from "./CopyButton";
 import { Details, RowButton, useDetails } from "./Details";
 import { useFeed } from "./FeedProvider";
 import { FilterChips, FilterPanel } from "./FilterPanel";
-import { AnimatedNumber, useFlowingList } from "./motion";
+import { AnimatedNumber, useFadeOut, useFlowingList } from "./motion";
 import { PageTransition } from "./PageTransition";
 import { TopBar } from "./TopBar";
+import { useBlockLookup } from "./useBlockLookup";
 import { useFilter } from "./useFilter";
 
-const STRIP_LENGTH = 7;
 const PAGE_SIZE = 50;
 
 const addressMatches = (address: string | null, query: string) =>
@@ -36,7 +43,7 @@ const addressMatches = (address: string | null, query: string) =>
 
 export function LiveFeed({ language }: { language: Language }) {
   const t = translations[language];
-  const { integer, shortAmount, fee, time, usd, usdShort } = formats[language];
+  const { integer, shortAmount, fee, time, date, usd, usdShort } = formats[language];
 
   const { blocks, ethUsd } = useFeed();
   const [filter, setFilter] = useFilter(language);
@@ -45,14 +52,33 @@ export function LiveFeed({ language }: { language: Language }) {
   const [frozen, setFrozen] = useState<Block[] | null>(null);
   const [limit, setLimit] = useState(PAGE_SIZE);
   const details = useDetails();
+  const listRef = useRef<HTMLOListElement>(null);
+  const listedNumber = useFadeOut(selectedNumber, listRef);
+
+  const showBlock = (number: number | null) => {
+    setSelectedNumber(number);
+    setLimit(PAGE_SIZE);
+  };
+  const lookup = useBlockLookup((number) => {
+    setSearch("");
+    showBlock(number);
+  });
 
   const list = frozen ?? blocks;
-  const selected = list.find((b) => b.number === selectedNumber) ?? null;
+  const findBlock = (number: number | null) =>
+    [...list, lookup.block].find((b) => b?.number === number) ?? null;
+  const selected = findBlock(selectedNumber);
+  const listed = findBlock(listedNumber);
+  const typed = parseSearch(search);
+  const notMined = typed.block !== null && blocks.length > 0 && typed.block > blocks[0].number;
+  const lookupStatus = notMined ? "missing" : lookup.status;
   const block = selected ?? list[0];
   const queued = frozen ? blocks.filter((b) => b.number > (frozen[0]?.number ?? 0)).length : 0;
-  const query = parseSearch(useDeferredValue(details.opened ? "" : search)).text;
+  const query = parseSearch(
+    useDeferredValue(details.opened || typed.block !== null ? "" : search),
+  ).text;
 
-  const shownBlocks = useMemo(() => (selected ? [selected] : list), [selected, list]);
+  const shownBlocks = useMemo(() => (listed ? [listed] : list), [listed, list]);
   const amounts = useMemo(
     () => shownBlocks.flatMap((b) => b.transactions.map((tx) => tx.eth)),
     [shownBlocks],
@@ -77,8 +103,10 @@ export function LiveFeed({ language }: { language: Language }) {
     return matching.sort((x, y) => direction * (y.tx.eth - x.tx.eth));
   }, [shownBlocks, filter, query, language]);
 
-  const listRef = useFlowingList(
-    `${filter.min}|${filter.max}|${filter.amountOrder}|${query}|${selectedNumber}`,
+  useFlowingList(
+    listRef,
+    `${filter.min}|${filter.max}|${filter.amountOrder}|${query}`,
+    String(listedNumber),
   );
 
   const clearSearch = () => {
@@ -101,6 +129,12 @@ export function LiveFeed({ language }: { language: Language }) {
   const clearFilters = () => {
     clearSearch();
     setFilter(DEFAULT_FILTER);
+  };
+  const openTypedBlock = () => {
+    if (typed.block === null || notMined) return;
+    if (!list.some((b) => b.number === typed.block)) return void lookup.open(typed.block);
+    setSearch("");
+    showBlock(typed.block);
   };
   const changeFilter = (f: HistoryFilter) => {
     setFilter(f);
@@ -147,7 +181,7 @@ export function LiveFeed({ language }: { language: Language }) {
                     )}
                   </span>
                   <span>{t.largest(shortAmount.format(largest))}</span>
-                  <span>{t.baseFee(fee.format(block.baseFeeGwei))}</span>
+                  {block.baseFeeGwei > 0 && <span>{t.baseFee(fee.format(block.baseFeeGwei))}</span>}
                   <span>
                     <Age timestamp={block.timestamp} language={language} />
                   </span>
@@ -167,12 +201,9 @@ export function LiveFeed({ language }: { language: Language }) {
         <div>
           <main>
             <BlockStrip
-              blocks={list.slice(1, STRIP_LENGTH + 1)}
-              selected={selectedNumber}
-              select={(number) => {
-                setSelectedNumber(number);
-                setLimit(PAGE_SIZE);
-              }}
+              blocks={list.slice(1)}
+              selected={list.includes(selected!) ? selectedNumber : null}
+              select={showBlock}
               language={language}
             />
 
@@ -189,29 +220,51 @@ export function LiveFeed({ language }: { language: Language }) {
                     const { address: fullAddress, hash } = parseSearch(e.target.value);
                     const full = fullAddress ?? hash;
                     setSearch(e.target.value);
+                    lookup.cancel();
                     setLimit(PAGE_SIZE);
                     if (full) details.open(full);
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") openTypedBlock();
                   }}
                   placeholder={t.searchPlaceholder}
                   autoComplete="off"
                   spellCheck={false}
                 />
+                {typed.block !== null &&
+                  (typed.block >= FIRST_BLOCK || lookupStatus !== "idle") && (
+                    <button
+                      type="button"
+                      className="block-lookup"
+                      data-status={lookupStatus}
+                      disabled={lookupStatus !== "idle" && lookupStatus !== "error"}
+                      aria-live="polite"
+                      onClick={openTypedBlock}
+                    >
+                      {t.blockLookup[lookupStatus]}
+                    </button>
+                  )}
               </div>
             </section>
 
             <section className="ledger" aria-label={t.transactions}>
               <div className="ledger-header">
-                <h2>
-                  {t.transactionCount(rows.length, integer.format(rows.length))}{" "}
-                  <small>
-                    {selected
-                      ? t.inBlock(integer.format(selected.number))
-                      : t.inLastBlocks(list.length)}
-                  </small>
+                <h2 key={listedNumber}>
+                  {t.transactionCount(rows.length, integer.format(rows.length))}
+                  {!listed && <small> {t.inLastBlocks(list.length)}</small>}
                 </h2>
-                {selected && (
-                  <button type="button" onClick={() => setSelectedNumber(null)}>
-                    {t.allBlocks}
+                {listed && (
+                  <button
+                    type="button"
+                    className="block-chip"
+                    title={t.allBlocks}
+                    aria-label={`${t.block} ${integer.format(listed.number)}. ${t.allBlocks}`}
+                    onClick={() => setSelectedNumber(null)}
+                  >
+                    {t.block} {integer.format(listed.number)}
+                    <svg viewBox="0 0 12 12" width="10" height="10" aria-hidden="true">
+                      <path d="M1 1L11 11M11 1L1 11" />
+                    </svg>
                   </button>
                 )}
                 <FilterPanel
@@ -233,12 +286,7 @@ export function LiveFeed({ language }: { language: Language }) {
               {rows.length > 0 ? (
                 <ol key={filter.amountOrder} className="rows" ref={listRef}>
                   {rows.slice(0, limit).map(({ tx, block: b }) => (
-                    <li
-                      key={tx.hash}
-                      data-key={tx.hash}
-                      data-size={sizeClass(tx.eth)}
-                      style={{ "--ratio": ratio(tx.eth) } as React.CSSProperties}
-                    >
+                    <li key={tx.hash} data-key={tx.hash} {...rowSize(tx.eth)}>
                       <Amount eth={tx.eth} language={language} />
                       <div className="parties">
                         <AddressButton
@@ -264,7 +312,9 @@ export function LiveFeed({ language }: { language: Language }) {
                       <p className="row-meta">
                         <span>{integer.format(b.number)}</span>
                         <time dateTime={new Date(b.timestamp * 1000).toISOString()}>
-                          {time.format(b.timestamp * 1000)}
+                          {(listed && !list.includes(listed) ? date : time).format(
+                            b.timestamp * 1000,
+                          )}
                         </time>
                       </p>
                       <CopyButton value={tx.hash} label={t.copyHash} language={language}>
@@ -277,10 +327,20 @@ export function LiveFeed({ language }: { language: Language }) {
               ) : (
                 list.length > 0 && (
                   <div className="empty">
-                    <p>{t.noLiveMatches}</p>
-                    <button type="button" onClick={clearFilters}>
-                      {t.clearFilters}
-                    </button>
+                    <p>
+                      {!listed
+                        ? t.noLiveMatches
+                        : amounts.length
+                          ? t.noMatches
+                          : listed.transactionCount
+                            ? t.noTransfers
+                            : t.emptyBlock}
+                    </p>
+                    {(!listed || amounts.length > 0) && (
+                      <button type="button" onClick={clearFilters}>
+                        {t.clearFilters}
+                      </button>
+                    )}
                   </div>
                 )
               )}
