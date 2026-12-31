@@ -1,6 +1,6 @@
 import { formatEther } from "viem";
 import { createCache } from "./cache";
-import { ethClient } from "./eth";
+import { lookupClient } from "./eth";
 import type { HistoryEntry, HistoryResponse } from "./types";
 
 // For Etherscan use HISTORY_API_URL=https://api.etherscan.io/v2/api?chainid=1 and HISTORY_API_KEY
@@ -65,7 +65,7 @@ export const getHistory = (query: HistoryQuery) => cached(JSON.stringify(query),
 
 async function load({ address, page, size, until, oldestFirst }: HistoryQuery) {
   // with a fixed endblock the API serves a stale cached response
-  const endBlock = until || Number(await ethClient.getBlockNumber().catch(() => 999_999_999n));
+  const endBlock = until || Number(await lookupClient.getBlockNumber().catch(() => 999_999_999n));
 
   const url = new URL(SOURCE);
   const query = {

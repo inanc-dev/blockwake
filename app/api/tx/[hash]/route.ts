@@ -4,13 +4,19 @@ import {
   TransactionNotFoundError,
   TransactionReceiptNotFoundError,
 } from "viem";
-import { ethClient } from "@/lib/eth";
+import { lookupClient } from "@/lib/eth";
 import { checkRateLimit } from "@/lib/rate-limit";
+import { chargeTo } from "@/lib/rpc-budget";
 import type { TransactionDetail } from "@/lib/types";
 
 export const runtime = "nodejs";
 
-export async function GET(request: Request, { params }: { params: Promise<{ hash: string }> }) {
+type Context = { params: Promise<{ hash: string }> };
+
+export const GET = (request: Request, context: Context) =>
+  chargeTo(request, () => respond(request, context));
+
+async function respond(request: Request, { params }: Context) {
   const limited = checkRateLimit(request, "tx", 60);
   if (limited) return limited;
 
@@ -18,13 +24,13 @@ export async function GET(request: Request, { params }: { params: Promise<{ hash
   if (!isHash(hash)) return Response.json({ error: "invalid-request" }, { status: 400 });
 
   try {
-    const tx = await ethClient.getTransaction({ hash });
+    const tx = await lookupClient.getTransaction({ hash });
     const [receipt, block] = await Promise.all([
-      ethClient.getTransactionReceipt({ hash }).catch((error) => {
+      lookupClient.getTransactionReceipt({ hash }).catch((error) => {
         if (error instanceof TransactionReceiptNotFoundError) return null;
         throw error;
       }),
-      tx.blockNumber === null ? null : ethClient.getBlock({ blockNumber: tx.blockNumber }),
+      tx.blockNumber === null ? null : lookupClient.getBlock({ blockNumber: tx.blockNumber }),
     ]);
     return Response.json({
       hash,

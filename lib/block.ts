@@ -3,10 +3,15 @@ import { ethClient } from "./eth";
 import type { Block } from "./types";
 
 // receipts can lag slightly behind the block
-async function failedHashes(number: number, attempts: number, isEmpty: Promise<boolean>) {
+async function failedHashes(
+  number: number,
+  attempts: number,
+  isEmpty: Promise<boolean>,
+  client: typeof ethClient,
+) {
   for (let i = 0; i < attempts; i++) {
     if (i > 0) await new Promise((r) => setTimeout(r, 700));
-    const receipts = await ethClient
+    const receipts = await client
       .request<{
         Method: "eth_getBlockReceipts";
         Parameters: [Hex];
@@ -21,10 +26,10 @@ async function failedHashes(number: number, attempts: number, isEmpty: Promise<b
   return null;
 }
 
-export async function fetchBlock(number: number, attempts = 3) {
-  const loading = ethClient.getBlock({ blockNumber: BigInt(number), includeTransactions: true });
+export async function fetchBlock(number: number, attempts = 3, client = ethClient) {
+  const loading = client.getBlock({ blockNumber: BigInt(number), includeTransactions: true });
   const isEmpty = loading.then((b) => !b.transactions.length);
-  const [b, failed] = await Promise.all([loading, failedHashes(number, attempts, isEmpty)]);
+  const [b, failed] = await Promise.all([loading, failedHashes(number, attempts, isEmpty, client)]);
   const block: Block = {
     number,
     hash: b.hash,

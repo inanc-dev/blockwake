@@ -1,11 +1,17 @@
 import { isAddress } from "viem";
 import { getBalance } from "@/lib/balance";
 import { checkRateLimit } from "@/lib/rate-limit";
+import { chargeTo } from "@/lib/rpc-budget";
 import type { BalanceResponse } from "@/lib/types";
 
 export const runtime = "nodejs";
 
-export async function GET(request: Request, { params }: { params: Promise<{ address: string }> }) {
+type Context = { params: Promise<{ address: string }> };
+
+export const GET = (request: Request, context: Context) =>
+  chargeTo(request, () => respond(request, context));
+
+async function respond(request: Request, { params }: Context) {
   const limited = checkRateLimit(request, "balance", 120);
   if (limited) return limited;
 

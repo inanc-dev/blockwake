@@ -4,6 +4,7 @@ import { createContext, useContext, useEffect, useMemo, useState } from "react";
 import type { Block, FeedMessage } from "@/lib/types";
 
 const KEPT_BLOCKS = 60;
+const RETRY_DELAY = 15_000;
 
 type Feed = {
   blocks: Block[];
@@ -26,13 +27,9 @@ export function FeedProvider({ children }: { children: React.ReactNode }) {
   const [ethUsd, setEthUsd] = useState<number | null>(null);
 
   useEffect(() => {
-    const source = new EventSource("/api/stream");
-    source.onopen = () => {
-      setConnected(true);
-      setHealthy(true);
-    };
-    source.onerror = () => setConnected(false);
-    source.onmessage = (event) => {
+    let source: EventSource;
+    let retry: ReturnType<typeof setTimeout>;
+    const onMessage = (event: MessageEvent<string>) => {
       const message = JSON.parse(event.data) as FeedMessage;
       if (message.type === "source") return setHealthy(message.healthy);
       if (message.type === "price") return setEthUsd(message.ethUsd);
@@ -42,7 +39,25 @@ export function FeedProvider({ children }: { children: React.ReactNode }) {
         return [...byNumber.values()].sort((a, b) => b.number - a.number).slice(0, KEPT_BLOCKS);
       });
     };
-    return () => source.close();
+    const connect = () => {
+      source = new EventSource("/api/stream");
+      source.onopen = () => {
+        setConnected(true);
+        setHealthy(true);
+      };
+      source.onmessage = onMessage;
+      source.onerror = () => {
+        setConnected(false);
+        // the browser reconnects by itself, but gives up when the server answers with an error
+        if (source.readyState !== EventSource.CLOSED) return;
+        retry = setTimeout(connect, RETRY_DELAY * (1 + Math.random()));
+      };
+    };
+    connect();
+    return () => {
+      clearTimeout(retry);
+      source.close();
+    };
   }, []);
 
   const value = useMemo(
