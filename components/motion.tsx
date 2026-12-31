@@ -100,7 +100,9 @@ export function useFlowingList(ref: RefObject<HTMLOListElement | null>, group: s
       return;
     }
     const rows = [...list.children] as HTMLElement[];
-    const positions = new Map(rows.map((row) => [row.dataset.key ?? "", row.offsetTop]));
+    // relative to the list, so that content appearing above it does not move the rows
+    const top = rows[0]?.offsetTop ?? 0;
+    const positions = new Map(rows.map((row) => [row.dataset.key ?? "", row.offsetTop - top]));
     const before = previous.current;
     previous.current = { group, scene, positions };
 
@@ -146,6 +148,7 @@ export function useFlowingList(ref: RefObject<HTMLOListElement | null>, group: s
     for (const row of rows.slice(0, rows.length - added.length)) {
       if (row.getBoundingClientRect().top > innerHeight * 1.5) break;
       const previousTop = before.positions.get(row.dataset.key ?? "");
+      const currentTop = row.offsetTop - top;
       if (previousTop === undefined) {
         row.animate(
           [
@@ -159,9 +162,9 @@ export function useFlowingList(ref: RefObject<HTMLOListElement | null>, group: s
           easing: EASING,
           pseudoElement: "::after",
         });
-      } else if (previousTop !== row.offsetTop) {
+      } else if (previousTop !== currentTop) {
         row.animate(
-          [{ transform: `translateY(${previousTop - row.offsetTop}px)` }, { transform: "none" }],
+          [{ transform: `translateY(${previousTop - currentTop}px)` }, { transform: "none" }],
           { duration: 600, easing: EASING },
         );
       }

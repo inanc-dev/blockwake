@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
+import { ASSETS, type AssetId } from "@/lib/assets";
 import {
   nearestPoint,
   priceChange,
@@ -10,33 +11,57 @@ import {
   withLivePrice,
 } from "@/lib/chart";
 import { formats, translations, type Language } from "@/lib/i18n";
-import type { PriceRange } from "@/lib/types";
+import type { Candle, PriceRange } from "@/lib/types";
+import { Choice } from "./Choice";
 import { AnimatedNumber, useMorph } from "./motion";
+import { PriceCandles } from "./PriceCandles";
 import { usePriceHistory } from "./usePriceHistory";
 
 const RANGES: PriceRange[] = ["day", "week", "month", "year"];
+const STYLES = ["line", "candles"] as const;
+const STYLE_KEY = "blockwake-chart-style";
 const LINE_POINTS = 160;
 const BARS = 56;
 const TOP = 12;
 const BOTTOM = 78;
 const TIME_LABELS = [0, 0.25, 0.5, 0.75, 1];
 
-export function PriceChart({ price, language }: { price: number; language: Language }) {
-  const t = translations[language];
-  const { usd, usdShort, percent, date, day, tick, integer } = formats[language];
-  const [range, setRange] = useState<PriceRange>("day");
-  const [pointer, setPointer] = useState<number | null>(null);
-  const { loaded, failed, retry } = usePriceHistory(range);
+type Props = { asset: AssetId; price: number; language: Language };
 
-  const history = loaded && withLivePrice(loaded.history, price, Date.now() / 1000);
+export function PriceChart({ asset, price, language }: Props) {
+  const t = translations[language];
+  const { price: formatPrice, priceShort, percent, date, day, span: spanTime, weekSpan, tick, integer } =
+    formats[language];
+  const [range, setRange] = useState<PriceRange>("day");
+  const [style, setStyle] = useState<(typeof STYLES)[number]>(() =>
+    localStorage.getItem(STYLE_KEY) === "candles" ? "candles" : "line",
+  );
+  const [pointer, setPointer] = useState<number | null>(null);
+  const { loaded, failed, retry } = usePriceHistory(asset, range);
+  const { symbol, market } = ASSETS[asset];
+
+  // a new time on every render would change the lines, which renders again and never ends
+  const history = useMemo(
+    () => loaded && withLivePrice(loaded.history, price, Date.now() / 1000),
+    [loaded, price],
+  );
   const points = history?.points ?? [];
   const prices = points.map((p) => p[1]);
-  const [min, max] = [Math.min(...prices), Math.max(...prices)];
+  const candles = style === "candles" && history ? history.candles : null;
+  const min = Math.min(...(candles ? candles.map((c) => c[3]) : prices));
+  const max = Math.max(...(candles ? candles.map((c) => c[2]) : prices));
   const [start, end] = [points[0]?.[0] ?? 0, points.at(-1)?.[0] ?? 1];
 
   const x = (time: number) => ((time - start) / (end - start)) * 100;
   const y = (value: number) =>
     max > min ? BOTTOM - ((value - min) / (max - min)) * (BOTTOM - TOP) : (TOP + BOTTOM) / 2;
+
+  // the first and last candle only cover the part of their time inside the range
+  const span = ([time]: Candle): [number, number] => [
+    Math.max(start, time),
+    Math.min(end, time + history!.candleStep),
+  ];
+  const middle = (candle: Candle) => span(candle).reduce((a, b) => a + b) / 2;
 
   const bars = history && sumVolumes(history, BARS);
   const busiest = bars ? Math.max(...bars, Number.EPSILON) : 1;
@@ -45,15 +70,29 @@ export function PriceChart({ price, language }: { price: number; language: Langu
 
   const change = history ? priceChange(points) : 0;
   const startY = history ? y(points[0][1]) : 0;
-  const picked = history && pointer !== null ? nearestPoint(points, pointer) : null;
+  const picked = history && !candles && pointer !== null ? nearestPoint(points, pointer) : null;
+  const pickedCandle =
+    candles && pointer !== null ? (candles.findLast((c) => c[0] <= pointer) ?? candles[0]) : null;
   const outline = line?.map((v, i) => `${(i / (LINE_POINTS - 1)) * 100},${v}`).join(" ");
 
+  const candleTime = (candle: Candle) => {
+    const [from, to] = span(candle);
+    return loaded!.range === "year"
+      ? weekSpan.formatRange(from * 1000, to * 1000 - 1)
+      : spanTime.formatRange(from * 1000, to * 1000);
+  };
+  const pickStyle = (next: typeof style) => {
+    setStyle(next);
+    localStorage.setItem(STYLE_KEY, next);
+  };
   const follow = (e: React.PointerEvent) => {
     const { left, width } = e.currentTarget.getBoundingClientRect();
     setPointer(start + ((e.clientX - left) / width) * (end - start));
   };
   const peak = (value: number, label: string, side: "high" | "low") => {
-    const [time] = points[prices.indexOf(value)];
+    const time = candles
+      ? middle(candles.find((c) => c[side === "high" ? 2 : 3] === value)!)
+      : points[prices.indexOf(value)][0];
     return (
       <span
         className="price-peak"
@@ -66,7 +105,7 @@ export function PriceChart({ price, language }: { price: number; language: Langu
           } as React.CSSProperties
         }
       >
-        {label} {usdShort(value)}
+        {label} {priceShort(value)}
       </span>
     );
   };
@@ -76,7 +115,7 @@ export function PriceChart({ price, language }: { price: number; language: Langu
       <div className="price-head">
         <div>
           <p className="price-now">
-            <AnimatedNumber value={price} format={usd.format} />
+            <AnimatedNumber value={price} format={formatPrice} />
           </p>
           <p className="price-change">
             {history && (
@@ -84,29 +123,29 @@ export function PriceChart({ price, language }: { price: number; language: Langu
                 <b data-up={change >= 0}>
                   {change >= 0 ? "▲" : "▼"} {percent.format(Math.abs(change)).replace("+", "")}
                 </b>{" "}
-                {usd.format(Math.abs(price - points[0][1]))}{" "}
+                {formatPrice(Math.abs(price - points[0][1]))}{" "}
               </>
             )}
             <span>{t.priceRanges[loaded?.range ?? range].long}</span>
           </p>
         </div>
-        <div
-          className="price-ranges"
-          role="group"
-          aria-label={t.priceRange}
-          style={{ "--picked": RANGES.indexOf(range) } as React.CSSProperties}
-        >
-          {RANGES.map((option) => (
-            <button
-              key={option}
-              type="button"
-              title={t.priceRanges[option].long}
-              aria-pressed={option === range}
-              onClick={() => setRange(option)}
-            >
-              {t.priceRanges[option].short}
-            </button>
-          ))}
+        <div className="price-choices">
+          <Choice
+            label={t.chartStyle}
+            options={STYLES.map((value) => ({ value, text: t.chartStyles[value] }))}
+            picked={style}
+            onPick={pickStyle}
+          />
+          <Choice
+            label={t.priceRange}
+            options={RANGES.map((value) => ({
+              value,
+              text: t.priceRanges[value].short,
+              title: t.priceRanges[value].long,
+            }))}
+            picked={range}
+            onPick={setRange}
+          />
         </div>
       </div>
 
@@ -129,47 +168,57 @@ export function PriceChart({ price, language }: { price: number; language: Langu
             <>
               {priceTicks(min, max).map((value) => (
                 <span key={value} className="price-tick" style={{ top: `${y(value)}%` }}>
-                  <small>{usdShort(value)}</small>
+                  <small>{priceShort(value)}</small>
                 </span>
               ))}
 
-              <div className="price-bars" aria-hidden="true">
-                {heights?.map((height, i) => (
-                  <i key={i} style={{ height: `${height}%` }} />
-                ))}
-              </div>
+              {candles ? (
+                <PriceCandles candles={candles} span={span} x={x} y={y} />
+              ) : (
+                <>
+                  <div className="price-bars" aria-hidden="true">
+                    {heights?.map((height, i) => (
+                      <i key={i} style={{ height: `${height}%` }} />
+                    ))}
+                  </div>
 
-              {(["above", "below"] as const).map((side) => (
-                <svg
-                  key={side}
-                  data-side={side}
-                  viewBox="0 0 100 100"
-                  preserveAspectRatio="none"
-                  aria-hidden="true"
-                  style={{
-                    clipPath:
-                      side === "above"
-                        ? `inset(-5% 0 ${100 - startY}% 0)`
-                        : `inset(${startY}% 0 0 0)`,
-                  }}
-                >
-                  <linearGradient id={`price-${side}`} x1="0" x2="0" y1="0" y2="1">
-                    <stop offset="0" stopOpacity="0.5" />
-                    <stop offset="1" stopOpacity="0" />
-                  </linearGradient>
-                  <polygon points={`0,82 ${outline} 100,82`} fill={`url(#price-${side})`} />
-                  <polyline points={outline} />
-                </svg>
-              ))}
+                  {(["above", "below"] as const).map((side) => (
+                    <svg
+                      key={side}
+                      data-side={side}
+                      viewBox="0 0 100 100"
+                      preserveAspectRatio="none"
+                      aria-hidden="true"
+                      style={{
+                        clipPath:
+                          side === "above"
+                            ? `inset(-5% 0 ${100 - startY}% 0)`
+                            : `inset(${startY}% 0 0 0)`,
+                      }}
+                    >
+                      <linearGradient id={`price-${side}`} x1="0" x2="0" y1="0" y2="1">
+                        <stop offset="0" stopOpacity="0.5" />
+                        <stop offset="1" stopOpacity="0" />
+                      </linearGradient>
+                      <polygon points={`0,82 ${outline} 100,82`} fill={`url(#price-${side})`} />
+                      <polyline points={outline} />
+                    </svg>
+                  ))}
+                </>
+              )}
 
               <span className="price-start" style={{ top: `${startY}%` }} />
-              {picked === null && (
+              {!picked && !pickedCandle && (
                 <>
                   {peak(max, t.highest, "high")}
                   {peak(min, t.lowest, "low")}
                 </>
               )}
-              <i className="price-live" style={{ top: `${y(price)}%` }} />
+              <i
+                className="price-live"
+                data-beside={candles !== null}
+                style={{ top: `${y(price)}%` }}
+              />
 
               {picked && (
                 <>
@@ -182,7 +231,7 @@ export function PriceChart({ price, language }: { price: number; language: Langu
                     className="price-tip"
                     style={{ left: `${x(picked[0])}%`, translate: `${-x(picked[0])}% 0` }}
                   >
-                    <b>{usd.format(picked[1])}</b>
+                    <b>{formatPrice(picked[1])}</b>
                     <span data-up={picked[1] >= points[0][1]}>
                       {percent.format(priceChange(points, picked[1]))}
                     </span>
@@ -190,6 +239,37 @@ export function PriceChart({ price, language }: { price: number; language: Langu
                       {(loaded!.range === "year" ? day : date).format(picked[0] * 1000)}
                     </small>
                   </p>
+                </>
+              )}
+
+              {pickedCandle && (
+                <>
+                  <i className="price-rule" style={{ left: `${x(middle(pickedCandle))}%` }} />
+                  <div
+                    className="price-tip"
+                    data-beside={x(middle(pickedCandle)) < 60 ? "right" : "left"}
+                    style={{ "--at": `${x(middle(pickedCandle))}%` } as React.CSSProperties}
+                  >
+                    <dl>
+                      {(
+                        [
+                          [t.openingPrice, pickedCandle[1]],
+                          [t.highest, pickedCandle[2]],
+                          [t.lowest, pickedCandle[3]],
+                          [t.closingPrice, pickedCandle[4]],
+                        ] as const
+                      ).map(([label, value]) => (
+                        <div key={label}>
+                          <dt>{label}</dt>
+                          <dd>{formatPrice(value)}</dd>
+                        </div>
+                      ))}
+                    </dl>
+                    <span data-up={pickedCandle[4] >= pickedCandle[1]}>
+                      {percent.format(pickedCandle[4] / pickedCandle[1] - 1)}
+                    </span>
+                    <small>{candleTime(pickedCandle)}</small>
+                  </div>
                 </>
               )}
             </>
@@ -209,7 +289,7 @@ export function PriceChart({ price, language }: { price: number; language: Langu
         <dl className="price-stats">
           <div>
             <dt>{t.lowest}</dt>
-            <dd>{usd.format(min)}</dd>
+            <dd>{formatPrice(min)}</dd>
           </div>
           <div className="price-span" aria-hidden="true">
             <i
@@ -220,15 +300,18 @@ export function PriceChart({ price, language }: { price: number; language: Langu
           </div>
           <div>
             <dt>{t.highest}</dt>
-            <dd>{usd.format(max)}</dd>
+            <dd>{formatPrice(max)}</dd>
           </div>
           <div className="price-volume">
             <dt>{t.volume}</dt>
-            <dd>{integer.format(Math.round(bars!.reduce((a, b) => a + b, 0)))} ETH</dd>
+            <dd>{integer.format(Math.round(bars!.reduce((a, b) => a + b, 0)))} {market}</dd>
           </div>
         </dl>
       )}
-      <p className="price-source">{t.priceSource}</p>
+      <p className="price-source">
+        {t.priceSource} {asset === "eth" && t.priceFallback}{" "}
+        {market !== symbol && t.priceProxy(symbol, market)} {t.priceStart} {candles && t.priceRanges[loaded!.range].candle}
+      </p>
     </div>
   );
 }

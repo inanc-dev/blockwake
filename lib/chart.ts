@@ -1,11 +1,50 @@
-import type { PriceHistory } from "./types";
+import type { Candle, PriceHistory } from "./types";
 
 type Point = [timestamp: number, price: number];
+
+// 5 January 1970 was a Monday, so weeks start on Monday and shorter steps on round UTC hours
+const MONDAY = 4 * 24 * 60 * 60;
+
+export const candleStart = (time: number, step: number) =>
+  Math.floor((time - MONDAY) / step) * step + MONDAY;
+
+// first open, highest high, lowest low, last close; expects candles in order of time
+export function groupCandles(candles: Candle[], step: number) {
+  const groups: Candle[] = [];
+  for (const [time, open, high, low, close, volume] of candles) {
+    const start = candleStart(time, step);
+    const last = groups.at(-1);
+    if (last?.[0] === start) {
+      last[2] = Math.max(last[2], high);
+      last[3] = Math.min(last[3], low);
+      last[4] = close;
+      last[5] += volume;
+    } else {
+      groups.push([start, open, high, low, close, volume]);
+    }
+  }
+  return groups;
+}
+
+function withLiveCandle({ candles, candleStep }: PriceHistory, price: number, now: number) {
+  const last = candles.at(-1);
+  if (!last) return candles;
+  const start = candleStart(now, candleStep);
+  const [time, open, high, low, close, volume] = last;
+  // the history can be a few minutes old, by then the next candle may have started
+  if (time < start) {
+    const live: Candle = [start, close, Math.max(close, price), Math.min(close, price), price, 0];
+    return [...candles, live];
+  }
+  const live: Candle = [time, open, Math.max(high, price), Math.min(low, price), price, volume];
+  return [...candles.slice(0, -1), live];
+}
 
 export function withLivePrice(history: PriceHistory, price: number, now: number): PriceHistory {
   return {
     ...history,
     points: [...history.points.filter(([time]) => time < now), [now, price]],
+    candles: withLiveCandle(history, price, now),
   };
 }
 

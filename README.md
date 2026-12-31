@@ -6,7 +6,10 @@ A live view of ETH moving on Ethereum. Every block leaves a wake of transfers be
 
 ## Features
 
-- **Live feed** of successful ETH transfers, block by block, with amounts in ETH and USD. Transfers of 1,000 ETH or more stand out.
+- **Live feed** of successful transfers, block by block, with amounts in the coin and USD. Transfers worth 1,000 ETH or more stand out.
+- **Eleven coins**: ETH, USDT, USDC, WBTC, DAI, LINK, UNI, AAVE, ONDO, SHIB and PEPE. Pick one and the feed, the price chart and the flows follow it.
+- **Exchange flows** show how much of the coin went into and out of each exchange during the last hour or day.
+- **Transaction details** with the function that was called, its parameters, the events, the tokens that moved, gas and the digital signature.
 - **Exchange labels** for 794 wallets of 19 exchanges, including Binance, Coinbase, OKX, Kraken and Paribu.
 - **Search and filters** by address, transaction hash, block number, exchange name or amount range.
 - **Address pages** with balance and transaction history, filtered by direction and amount, sorted by date or size.
@@ -49,6 +52,7 @@ All settings are optional. Copy `.env.example` to `.env.local` to change them.
 | `CLIENT_IP_HEADER`       | `x-forwarded-for`                     | Header with the visitor's address, for rate limits |
 | `MAX_STREAMS_PER_CLIENT` | `10`                                  | Open live feeds for one visitor                    |
 | `MAX_STREAMS`            | `1000`                                | Open live feeds in total                           |
+| `FEED_ALWAYS_ON`         | `false`                               | Read blocks even while nobody is connected         |
 | `VISITOR_RPC_PER_MINUTE` | `1200`                                | RPC calls a minute for lookups, 10% per visitor    |
 
 The live feed keeps a connection open to each visitor, so the app needs a host that runs a long-lived Node.js process.
@@ -74,6 +78,7 @@ On a container host whose own proxy sets the header, start the app with `npx nex
 flowchart LR
   RPC[Ethereum RPC] --> Feed[Block feed]
   Price[Coinbase, Chainlink] --> Feed
+  Signatures[Sourcify] --> API
   Feed -- server-sent events --> Browser
   History[Routescan] --> API[Address API]
   RPC --> API
@@ -83,16 +88,21 @@ flowchart LR
 - One poller on the server reads new blocks and shares them with every visitor over server-sent events, so RPC usage does not grow with traffic. It stops when nobody is connected.
 - When the parent hash of a new block does not match, the poller walks back and replaces the blocks that were reorganised.
 - A transaction can be included in a block and still fail. Receipts are checked so failed transfers never reach the feed.
+- Token transfers are read from the same receipts, so following more coins costs no extra RPC calls. All coins share one stream, which lets the browser check the watchlist without telling the server about it.
+- Exchange flows are added up in memory from the blocks the server has seen. They start at zero after a restart and pause while nobody is connected, unless `FEED_ALWAYS_ON` is `true`.
+- Names of functions and events come from the [Sourcify signature database](https://docs.sourcify.dev/docs/repository/signature-database/). Only the signature hashes are sent there, and an answer is used only if it hashes back to them.
 - History requests go through a queue and a short cache to stay within the free limit of the API, and each client is rate limited.
-- The ETH price comes from Coinbase, with the Chainlink feed on mainnet as a fallback.
+- Prices come from Coinbase, with the Chainlink feed on mainnet as a fallback for ETH. WBTC uses the price of BTC.
 
-The main pieces are in [`lib/block-feed.ts`](lib/block-feed.ts), [`lib/history.ts`](lib/history.ts) and [`components/useHistory.ts`](components/useHistory.ts).
+The main pieces are in [`lib/block-feed.ts`](lib/block-feed.ts), [`lib/flows.ts`](lib/flows.ts), [`lib/assets.ts`](lib/assets.ts), [`lib/history.ts`](lib/history.ts) and [`components/useHistory.ts`](components/useHistory.ts).
 
 ## Limitations
 
-- Only direct ETH transfers are covered. Tokens and ETH moved inside contract calls are not listed, so a balance can change without a matching row.
+- For ETH only direct transfers are covered. ETH moved inside contract calls is not listed, so a balance can change without a matching row, and exchange flows miss it as well.
+- Coins are followed on Ethereum only. The history and balance on address pages cover ETH, not tokens.
+- Exchange flows count labelled wallets only, so they are a lower bound and not the full picture.
 - Alerts arrive while the site is open in a tab.
-- Dollar values use the current ETH price, not the price at the time of the transfer.
+- Dollar values use the current price, not the price at the time of the transfer.
 
 ## Label sources
 

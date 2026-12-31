@@ -24,7 +24,7 @@ type Props = {
 export function AddressCard({ address, language, open, close }: Props) {
   const t = translations[language];
   const { amount, date, usdShort } = formats[language];
-  const { ethUsd } = useFeed();
+  const { eth: ethUsd } = useFeed().prices;
   const { watchlist, watch, unwatch } = useWatchlist();
   const watched = watchlist.find((w) => w.address === address);
   const [data, setData] = useState<HistoryResponse | "loading" | "error">("loading");
@@ -52,7 +52,7 @@ export function AddressCard({ address, language, open, close }: Props) {
           {name && <p className="card-name">{name}</p>}
           <p className="tx-amount">
             {balance === null ? "\u00a0" : `${amount(balance)} ETH`}{" "}
-            {balance !== null && ethUsd !== null && <small>≈ {usdShort(balance * ethUsd)}</small>}
+            {balance !== null && ethUsd !== undefined && <small>≈ {usdShort(balance * ethUsd)}</small>}
           </p>
         </div>
         <button
@@ -78,7 +78,7 @@ export function AddressCard({ address, language, open, close }: Props) {
             {loaded.transactions.slice(0, SHOWN).map((tx, n) => (
               <li key={tx.hash} style={{ animationDelay: `${n * 40}ms` }}>
                 <Amount
-                  eth={tx.eth}
+                  amount={tx.eth}
                   language={language}
                   direction={tx.direction}
                   failed={tx.failed}

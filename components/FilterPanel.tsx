@@ -19,6 +19,7 @@ type Props = {
   result: number | null;
   onOpen?: () => void;
   amountOnly?: boolean;
+  unit?: string;
   language: Language;
 };
 
@@ -31,6 +32,7 @@ export function FilterPanel({
   result,
   onOpen,
   amountOnly = false,
+  unit = "ETH",
   language,
 }: Props) {
   const t = translations[language];
@@ -67,7 +69,13 @@ export function FilterPanel({
 
           <section>
             <h3>{t.amount}</h3>
-            <AmountRange amounts={amounts} filter={filter} onChange={patch} language={language} />
+            <AmountRange
+              amounts={amounts}
+              filter={filter}
+              onChange={patch}
+              unit={unit}
+              language={language}
+            />
           </section>
 
           <section>
@@ -139,8 +147,9 @@ function Option({
 export function FilterChips({
   filter,
   onChange,
+  unit = "ETH",
   language,
-}: Pick<Props, "filter" | "onChange" | "language">) {
+}: Pick<Props, "filter" | "onChange" | "unit" | "language">) {
   const t = translations[language];
   const { min, max } = filter;
   const chips: [string, Partial<HistoryFilter>][] = [];
@@ -149,7 +158,7 @@ export function FilterChips({
   }
   if (min || max) {
     const range = min && max ? `${min} – ${max}` : min ? `≥ ${min}` : `≤ ${max}`;
-    chips.push([`${range} ETH`, { min: "", max: "" }]);
+    chips.push([`${range} ${unit}`, { min: "", max: "" }]);
   }
   if (filter.date !== "newest") chips.push([t.sortOptions.oldest, { date: "newest" }]);
   if (filter.amountOrder) {

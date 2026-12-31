@@ -10,7 +10,7 @@ const block = (number: number, size = 0): Block => ({
   timestamp: 0,
   transactionCount: 0,
   baseFeeGwei: 0,
-  transactions: [],
+  transfers: {},
 });
 const blocks = (...list: Block[]): FeedMessage => ({ type: "blocks", blocks: list });
 
@@ -36,7 +36,7 @@ test("writes the same event as plain JSON", () => {
     blocks(),
     blocks(block(1)),
     blocks(block(1), block(2)),
-    { type: "price", ethUsd: 1 },
+    { type: "prices", usd: { eth: 1 } },
   ];
   for (const message of messages) {
     const text = Buffer.concat(encodeMessage(message)).toString();

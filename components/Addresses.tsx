@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { inEth } from "@/lib/assets";
 import { formats, translations, type Language } from "@/lib/i18n";
 import { findLabel, shorten } from "@/lib/labels";
 import { addressPath } from "@/lib/paths";
@@ -14,22 +15,24 @@ import { Amount } from "./Amount";
 import { Backdrop } from "./Backdrop";
 import { CopyButton } from "./CopyButton";
 import { Details, RowButton, useDetails } from "./Details";
+import { useFeed } from "./FeedProvider";
 import { Footer } from "./Footer";
 import { useFlowingList } from "./motion";
 import { PageTransition } from "./PageTransition";
 import { TopBar } from "./TopBar";
-import { useWatchlist } from "./WatchlistProvider";
+import { activityKey, useWatchlist } from "./WatchlistProvider";
 
 export function Addresses({ language }: { language: Language }) {
   const t = translations[language];
   const { date } = formats[language];
   const router = useRouter();
+  const { prices } = useFeed();
   const { watchlist, activity, ready, unwatch, markSeen } = useWatchlist();
   const details = useDetails();
   const [input, setInput] = useState("");
   const [invalid, setInvalid] = useState(false);
 
-  const latestActivity = activity[0]?.hash;
+  const latestActivity = activity[0] && activityKey(activity[0]);
   useEffect(() => {
     if (latestActivity) markSeen();
   }, [latestActivity]);
@@ -146,12 +149,13 @@ export function Addresses({ language }: { language: Language }) {
                   <ol className="rows" ref={listRef}>
                     {activity.map((item) => (
                       <li
-                        key={item.address + item.hash}
-                        data-key={item.address + item.hash}
-                        {...rowSize(item.eth)}
+                        key={activityKey(item)}
+                        data-key={activityKey(item)}
+                        {...rowSize(inEth(item.amount, item.asset, prices) ?? 0)}
                       >
                         <Amount
-                          eth={item.eth}
+                          amount={item.amount}
+                          asset={item.asset}
                           language={language}
                           direction={item.incoming ? "incoming" : "outgoing"}
                         />

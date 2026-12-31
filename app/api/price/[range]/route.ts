@@ -1,3 +1,4 @@
+import { ASSETS, isAsset } from "@/lib/assets";
 import { getPriceHistory, isPriceRange } from "@/lib/price-history";
 import { checkRateLimit } from "@/lib/rate-limit";
 
@@ -8,10 +9,13 @@ export async function GET(request: Request, { params }: { params: Promise<{ rang
   if (limited) return limited;
 
   const { range } = await params;
-  if (!isPriceRange(range)) return Response.json({ error: "invalid-request" }, { status: 400 });
+  const asset = new URL(request.url).searchParams.get("asset") ?? "eth";
+  if (!isPriceRange(range) || !isAsset(asset) || !ASSETS[asset].chart) {
+    return Response.json({ error: "invalid-request" }, { status: 400 });
+  }
 
   try {
-    return Response.json(await getPriceHistory(range), {
+    return Response.json(await getPriceHistory(asset, range), {
       headers: { "Cache-Control": "public, max-age=60" },
     });
   } catch (error) {

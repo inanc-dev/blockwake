@@ -1,22 +1,28 @@
 "use client";
 
 import { createContext, useContext, useEffect, useMemo, useState } from "react";
+import { isAsset, type AssetId, type Prices } from "@/lib/assets";
 import type { Block, FeedMessage } from "@/lib/types";
 
 const KEPT_BLOCKS = 60;
 const RETRY_DELAY = 15_000;
+const ASSET_KEY = "blockwake-asset";
 
 type Feed = {
   blocks: Block[];
   connected: boolean;
   healthy: boolean;
-  ethUsd: number | null;
+  prices: Prices;
+  asset: AssetId;
+  setAsset: (asset: AssetId) => void;
 };
 const FeedContext = createContext<Feed>({
   blocks: [],
   connected: false,
   healthy: true,
-  ethUsd: null,
+  prices: {},
+  asset: "eth",
+  setAsset: () => {},
 });
 export const useFeed = () => useContext(FeedContext);
 
@@ -24,7 +30,13 @@ export function FeedProvider({ children }: { children: React.ReactNode }) {
   const [blocks, setBlocks] = useState<Block[]>([]);
   const [connected, setConnected] = useState(false);
   const [healthy, setHealthy] = useState(true);
-  const [ethUsd, setEthUsd] = useState<number | null>(null);
+  const [prices, setPrices] = useState<Prices>({});
+  const [asset, setAsset] = useState<AssetId>("eth");
+
+  useEffect(() => {
+    const stored = localStorage.getItem(ASSET_KEY);
+    if (isAsset(stored)) setAsset(stored);
+  }, []);
 
   useEffect(() => {
     let source: EventSource;
@@ -32,7 +44,7 @@ export function FeedProvider({ children }: { children: React.ReactNode }) {
     const onMessage = (event: MessageEvent<string>) => {
       const message = JSON.parse(event.data) as FeedMessage;
       if (message.type === "source") return setHealthy(message.healthy);
-      if (message.type === "price") return setEthUsd(message.ethUsd);
+      if (message.type === "prices") return setPrices(message.usd);
       setBlocks((previous) => {
         const byNumber = new Map(previous.map((b) => [b.number, b]));
         for (const b of message.blocks) byNumber.set(b.number, b);
@@ -61,8 +73,18 @@ export function FeedProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const value = useMemo(
-    () => ({ blocks, connected, healthy, ethUsd }),
-    [blocks, connected, healthy, ethUsd],
+    () => ({
+      blocks,
+      connected,
+      healthy,
+      prices,
+      asset,
+      setAsset: (next: AssetId) => {
+        setAsset(next);
+        localStorage.setItem(ASSET_KEY, next);
+      },
+    }),
+    [blocks, connected, healthy, prices, asset],
   );
   return <FeedContext value={value}>{children}</FeedContext>;
 }

@@ -29,7 +29,7 @@ function liveEntries(blocks: Block[], address: string, oldest: number): HistoryE
   return blocks
     .filter((b) => b.timestamp >= oldest)
     .flatMap((b) =>
-      b.transactions
+      (b.transfers.eth ?? [])
         .filter((tx) => tx.from === address || tx.to === address)
         .reverse()
         .map((tx): HistoryEntry => {
@@ -39,7 +39,7 @@ function liveEntries(blocks: Block[], address: string, oldest: number): HistoryE
             direction: outgoing && tx.to === address ? "self" : outgoing ? "outgoing" : "incoming",
             counterparty: outgoing ? tx.to : tx.from,
             createsContract: tx.to === null,
-            eth: tx.eth,
+            eth: tx.amount,
             method: null,
             failed: false,
             timestamp: b.timestamp,

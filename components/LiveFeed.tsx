@@ -8,6 +8,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { ASSETS, inEth } from "@/lib/assets";
 import {
   activeCount,
   amountMatches,
@@ -23,10 +24,12 @@ import type { Block } from "@/lib/types";
 import { AddressName } from "./AddressName";
 import { Age } from "./Age";
 import { Amount } from "./Amount";
+import { AssetPicker } from "./AssetPicker";
 import { Backdrop } from "./Backdrop";
 import { BlockStrip } from "./BlockStrip";
 import { CopyButton } from "./CopyButton";
 import { Details, RowButton, useDetails } from "./Details";
+import { ExchangeFlows } from "./ExchangeFlows";
 import { useFeed } from "./FeedProvider";
 import { FilterChips, FilterPanel } from "./FilterPanel";
 import { Footer } from "./Footer";
@@ -45,14 +48,23 @@ const addressMatches = (address: string | null, query: string) =>
 
 export function LiveFeed({ language }: { language: Language }) {
   const t = translations[language];
-  const { integer, shortAmount, fee, time, date, usdShort } = formats[language];
+  const { integer, total: formatTotal, fee, time, date, usdShort } = formats[language];
 
-  const { blocks, ethUsd } = useFeed();
+  const { blocks, prices, asset } = useFeed();
+  const { symbol } = ASSETS[asset];
+  const price = prices[asset];
   const [filter, setFilter] = useFilter(language);
   const [search, setSearch] = useState("");
   const [selectedNumber, setSelectedNumber] = useState<number | null>(null);
   const [frozen, setFrozen] = useState<Block[] | null>(null);
   const [limit, setLimit] = useState(FIRST_ROWS);
+  const [filteredAsset, setFilteredAsset] = useState(asset);
+  if (filteredAsset !== asset) {
+    // the same number means something else in another coin
+    setFilteredAsset(asset);
+    setFilter({ ...filter, min: "", max: "" });
+    setLimit(FIRST_ROWS);
+  }
   const details = useDetails();
   const listRef = useRef<HTMLOListElement>(null);
   const listedNumber = useFadeOut(selectedNumber, listRef);
@@ -82,33 +94,33 @@ export function LiveFeed({ language }: { language: Language }) {
 
   const shownBlocks = useMemo(() => (listed ? [listed] : list), [listed, list]);
   const amounts = useMemo(
-    () => shownBlocks.flatMap((b) => b.transactions.map((tx) => tx.eth)),
-    [shownBlocks],
+    () => shownBlocks.flatMap((b) => (b.transfers[asset] ?? []).map((tx) => tx.amount)),
+    [shownBlocks, asset],
   );
   const rows = useMemo(() => {
     const range = parseRange(filter, language);
     const matching = shownBlocks.flatMap((b) =>
-      b.transactions
+      (b.transfers[asset] ?? [])
         .filter(
           (tx) =>
-            amountMatches(tx.eth, range) &&
+            amountMatches(tx.amount, range) &&
             (!query ||
               tx.hash.includes(query) ||
               addressMatches(tx.from, query) ||
               addressMatches(tx.to, query)),
         )
-        .sort((x, y) => y.eth - x.eth)
+        .sort((x, y) => y.amount - x.amount)
         .map((tx) => ({ tx, block: b })),
     );
     if (!filter.amountOrder) return matching;
     const direction = filter.amountOrder === "desc" ? 1 : -1;
-    return matching.sort((x, y) => direction * (y.tx.eth - x.tx.eth));
-  }, [shownBlocks, filter, query, language]);
+    return matching.sort((x, y) => direction * (y.tx.amount - x.tx.amount));
+  }, [shownBlocks, asset, filter, query, language]);
 
   useFlowingList(
     listRef,
     `${filter.min}|${filter.max}|${filter.amountOrder}|${query}`,
-    String(listedNumber),
+    `${asset}|${listedNumber}`,
   );
 
   const clearSearch = () => {
@@ -143,8 +155,9 @@ export function LiveFeed({ language }: { language: Language }) {
     setLimit(FIRST_ROWS);
   };
 
-  const total = block?.transactions.reduce((n, tx) => n + tx.eth, 0) ?? 0;
-  const largest = block?.transactions.reduce((n, tx) => Math.max(n, tx.eth), 0) ?? 0;
+  const transfers = block?.transfers[asset] ?? [];
+  const total = transfers.reduce((n, tx) => n + tx.amount, 0);
+  const largest = transfers.reduce((n, tx) => Math.max(n, tx.amount), 0);
 
   return (
     <>
@@ -163,12 +176,16 @@ export function LiveFeed({ language }: { language: Language }) {
                   <span className="block-prefix">{t.block}</span> {integer.format(block.number)}
                 </p>
                 <p className="moved">
-                  <AnimatedNumber value={total} format={(n) => t.moved(shortAmount.format(n))} />
+                  <AnimatedNumber
+                    key={asset}
+                    value={total}
+                    format={(n) => t.moved(formatTotal(n), symbol)}
+                  />
                 </p>
-                {ethUsd !== null && (
+                {price !== undefined && (
                   <p className="fiat">
                     <strong>
-                      ≈ <AnimatedNumber value={total * ethUsd} format={usdShort} />
+                      ≈ <AnimatedNumber key={asset} value={total * price} format={usdShort} />
                     </strong>
                   </p>
                 )}
@@ -179,7 +196,7 @@ export function LiveFeed({ language }: { language: Language }) {
                       integer.format(block.transactionCount),
                     )}
                   </span>
-                  <span>{t.largest(shortAmount.format(largest))}</span>
+                  <span>{t.largest(formatTotal(largest), symbol)}</span>
                   {block.baseFeeGwei > 0 && <span>{t.baseFee(fee.format(block.baseFeeGwei))}</span>}
                   <span>
                     <Age timestamp={block.timestamp} language={language} />
@@ -199,12 +216,15 @@ export function LiveFeed({ language }: { language: Language }) {
       <PageTransition name="content" language={language}>
         <div>
           <main>
+            <AssetPicker language={language} />
             <BlockStrip
               blocks={list.slice(1)}
               selected={list.includes(selected!) ? selectedNumber : null}
               select={showBlock}
               language={language}
             />
+
+            <ExchangeFlows language={language} />
 
             <section className="search" aria-label={t.filters}>
               <div className="field">
@@ -272,21 +292,31 @@ export function LiveFeed({ language }: { language: Language }) {
                   amounts={amounts}
                   result={rows.length}
                   amountOnly
+                  unit={symbol}
                   language={language}
                 />
               </div>
 
               {activeCount(filter) > 0 && (
                 <div className="filter-summary">
-                  <FilterChips filter={filter} onChange={changeFilter} language={language} />
+                  <FilterChips
+                    filter={filter}
+                    onChange={changeFilter}
+                    unit={symbol}
+                    language={language}
+                  />
                 </div>
               )}
 
               {rows.length > 0 ? (
-                <ol key={filter.amountOrder} className="rows" ref={listRef}>
+                <ol key={`${asset}|${filter.amountOrder}`} className="rows" ref={listRef}>
                   {rows.slice(0, limit).map(({ tx, block: b }) => (
-                    <li key={tx.hash} data-key={tx.hash} {...rowSize(tx.eth)}>
-                      <Amount eth={tx.eth} language={language} />
+                    <li
+                      key={`${tx.hash}${tx.log ?? ""}`}
+                      data-key={`${tx.hash}${tx.log ?? ""}`}
+                      {...rowSize(inEth(tx.amount, asset, prices) ?? 0)}
+                    >
+                      <Amount amount={tx.amount} asset={asset} language={language} />
                       <div className="parties">
                         <AddressButton
                           value={tx.from}
@@ -332,7 +362,7 @@ export function LiveFeed({ language }: { language: Language }) {
                         : amounts.length
                           ? t.noMatches
                           : listed.transactionCount
-                            ? t.noTransfers
+                            ? t.noTransfers(symbol)
                             : t.emptyBlock}
                     </p>
                     {(!listed || amounts.length > 0) && (

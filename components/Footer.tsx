@@ -4,6 +4,7 @@ const SOURCES = [
   { name: "publicnode", url: "https://ethereum-rpc.publicnode.com" },
   { name: "Routescan", url: "https://routescan.io" },
   { name: "Coinbase", url: "https://www.coinbase.com" },
+  { name: "Sourcify", url: "https://sourcify.dev" },
 ];
 
 export function Footer({ note, language }: { note: string; language: Language }) {

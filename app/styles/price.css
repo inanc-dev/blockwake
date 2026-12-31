@@ -1,4 +1,4 @@
-.eth-price {
+.coin-price {
   display: inline-flex;
   align-items: center;
   gap: 0.6rem;
@@ -13,17 +13,17 @@
   color: var(--muted);
 }
 
-.eth-label {
+.coin-label {
   margin-right: -0.25rem;
 }
 
-.eth-price strong {
+.coin-price strong {
   font-weight: 600;
   color: var(--soft);
   transition: color 200ms ease;
 }
 
-.eth-price:hover strong {
+.coin-price:hover strong {
   color: var(--text);
 }
 
@@ -61,13 +61,13 @@
   vector-effect: non-scaling-stroke;
 }
 
-.eth-price b {
+.coin-price b {
   min-width: 2.9rem;
   font-weight: 600;
   text-align: left;
 }
 
-:is(.eth-price, .price-chart) [data-up="true"] {
+:is(.coin-price, .price-chart) [data-up="true"] {
   color: var(--accent);
 }
 
@@ -111,26 +111,32 @@
   color: var(--muted);
 }
 
-.price-ranges {
+.price-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.5rem;
+}
+
+.choice {
   position: relative;
   display: grid;
-  flex: 0 1 17rem;
-  grid-template-columns: repeat(4, 1fr);
+  width: calc(var(--options) * 4.25rem);
+  grid-template-columns: repeat(var(--options), 1fr);
   border-bottom: 1px solid var(--border);
 }
 
-.price-ranges::after {
+.choice::after {
   content: "";
   position: absolute;
   bottom: -1px;
-  left: calc(var(--picked) * 25%);
-  width: 25%;
+  left: calc(var(--picked) * 100% / var(--options));
+  width: calc(100% / var(--options));
   height: 2px;
   background: var(--accent);
   transition: left 350ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
-.price-ranges button {
+.choice button {
   min-height: 2.5rem;
   padding: 0;
   background: none;
@@ -141,7 +147,7 @@
   transition: color 200ms ease;
 }
 
-.price-ranges button:is(:hover, [aria-pressed="true"]) {
+.choice button:is(:hover, [aria-pressed="true"]) {
   color: var(--text);
 }
 
@@ -187,6 +193,28 @@
 .price-plot [data-side="below"] :is(polyline, stop) {
   stroke: #8f88a3;
   stop-color: #5d5670;
+}
+
+.price-candles {
+  --candle: #7a728f;
+  fill: var(--candle);
+  stroke: var(--candle);
+}
+
+.price-candles [data-rising="true"] {
+  --candle: var(--accent);
+  fill: var(--candle);
+  stroke: var(--candle);
+}
+
+.price-candles :is(line, .candle-body) {
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+.price-candles .candle-volume {
+  stroke: none;
+  opacity: 0.4;
 }
 
 .price-tick {
@@ -257,6 +285,12 @@
   transition: top 550ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
+.price-live[data-beside="true"] {
+  width: 0.375rem;
+  height: 0.375rem;
+  translate: 0.2rem -50%;
+}
+
 .price-live::after {
   content: "";
   position: absolute;
@@ -300,9 +334,43 @@
   pointer-events: none;
 }
 
+.price-tip[data-beside] {
+  left: var(--at);
+}
+
+.price-tip[data-beside="right"] {
+  translate: 0.75rem 0;
+}
+
+.price-tip[data-beside="left"] {
+  translate: calc(-100% - 0.75rem) 0;
+}
+
 .price-tip b {
   font-size: 1rem;
   font-weight: 700;
+}
+
+.price-tip dl {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: auto auto;
+  gap: 0.1rem 1.25rem;
+}
+
+.price-tip dl div {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+}
+
+.price-tip dt {
+  color: var(--muted);
+}
+
+.price-tip dd {
+  font-weight: 600;
+  text-align: right;
 }
 
 .price-tip small {
@@ -370,43 +438,44 @@
 }
 
 @media (min-width: 56.01rem) {
-  .eth-price + .status {
+  .coin-price + .status {
     margin-left: 0;
   }
 }
 
 @media (max-width: 56rem) {
-  .eth-price {
+  .coin-price {
     margin-block: 0;
   }
 }
 
 @media (max-width: 30rem) {
-  .eth-price {
+  .coin-price {
     margin-right: 0;
   }
 
-  .eth-price :is(.eth-label, .sparkline) {
+  .coin-price :is(.coin-label, .sparkline) {
     display: none;
   }
 
-  .eth-price b {
+  .coin-price b {
     min-width: 0;
   }
 }
 
 @media (max-width: 22rem) {
-  .eth-price b {
+  .coin-price b {
     display: none;
   }
 }
 
 @media (max-width: 40rem) {
-  .price-ranges {
-    flex-basis: 100%;
+  .price-choices,
+  .price-choices .choice {
+    width: 100%;
   }
 
-  .price-ranges button {
+  .choice button {
     min-height: 2.75rem;
   }
 
@@ -417,6 +486,23 @@
 
   .price-tick small {
     left: calc(100% + 0.75rem);
+  }
+
+  /* no room next to the candle, so the tip goes to the far edge */
+  .price-tip[data-beside] {
+    left: 0;
+    padding: 0.4rem 0.5rem;
+    font-size: 0.75rem;
+    translate: none;
+  }
+
+  .price-tip dl {
+    column-gap: 0.5rem;
+  }
+
+  .price-tip[data-beside="right"] {
+    right: -3.25rem;
+    left: auto;
   }
 
   .price-times {
@@ -440,7 +526,7 @@
     animation: none;
   }
 
-  .price-ranges::after,
+  .choice::after,
   .price-live,
   .price-span i {
     transition: none;

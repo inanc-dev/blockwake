@@ -11,12 +11,13 @@ type Props = {
   amounts: number[];
   filter: HistoryFilter;
   onChange: (filter: Partial<HistoryFilter>) => void;
+  unit: string;
   language: Language;
 };
 
-export function AmountRange({ amounts, filter, onChange, language }: Props) {
+export function AmountRange({ amounts, filter, onChange, unit, language }: Props) {
   const t = translations[language];
-  const { rowAmount, rounded } = formats[language];
+  const { fullAmount, rounded } = formats[language];
   const { invalid } = parseRange(filter, language);
 
   const { low, high, line } = useMemo(() => {
@@ -106,13 +107,13 @@ export function AmountRange({ amounts, filter, onChange, language }: Props) {
               type="text"
               inputMode="decimal"
               autoComplete="off"
-              placeholder={rowAmount(field === "min" ? low : high)}
+              placeholder={fullAmount(field === "min" ? low : high)}
               value={filter[field]}
               aria-invalid={invalid}
-              maxLength={16}
+              maxLength={24}
               onChange={(e) => onChange({ [field]: e.target.value.replace(/[^\d.,]/g, "") })}
             />
-            <small>ETH</small>
+            <small>{unit}</small>
           </label>
         ))}
       </div>

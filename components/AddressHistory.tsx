@@ -35,7 +35,7 @@ const PAGE_SIZE = 50;
 export function AddressHistory({ address, language }: { address: string; language: Language }) {
   const t = translations[language];
   const { amount, date, usd, integer } = formats[language];
-  const { ethUsd } = useFeed();
+  const { eth: ethUsd } = useFeed().prices;
   const { watchlist, ready, watch, unwatch } = useWatchlist();
   const watched = watchlist.find((w) => w.address === address);
   const details = useDetails();
@@ -87,7 +87,7 @@ export function AddressHistory({ address, language }: { address: string; languag
                   <AnimatedNumber value={balance} format={(n) => t.balance(amount(n))} />
                 )}
               </p>
-              {balance !== null && ethUsd !== null && (
+              {balance !== null && ethUsd !== undefined && (
                 <p className="fiat">
                   <strong>
                     ≈ <AnimatedNumber value={balance * ethUsd} format={usd.format} />
@@ -194,7 +194,7 @@ export function AddressHistory({ address, language }: { address: string; languag
                   {visible.slice(0, limit).map((tx) => (
                     <li key={tx.hash} data-key={tx.hash} {...rowSize(tx.failed ? 0 : tx.eth)}>
                       <Amount
-                        eth={tx.eth}
+                        amount={tx.eth}
                         language={language}
                         direction={tx.direction}
                         failed={tx.failed}

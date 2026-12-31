@@ -93,6 +93,72 @@
   text-underline-offset: 0.3em;
 }
 
+.tx-tokens li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 0.75rem;
+}
+
+.tx-tokens b {
+  margin-right: auto;
+  font-weight: 600;
+}
+
+.tx-tokens .address {
+  min-height: 2rem;
+}
+
+:is(.tx-tokens, .tx-events, .tx-args) {
+  padding: 0;
+  list-style: none;
+}
+
+.tx-details dd.mono,
+:is(.tx-events, .tx-args) {
+  font-size: 0.8125rem;
+  font-weight: 400;
+  font-stretch: 75%;
+}
+
+.tx-events b {
+  margin-left: 0.6rem;
+  color: var(--accent);
+}
+
+.tx-args li {
+  display: grid;
+  grid-template-columns: minmax(1rem, auto) minmax(0, 1fr);
+  gap: 0.6rem;
+  padding: 0.3rem 0;
+  font-size: 0.75rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.tx-args span {
+  color: var(--muted);
+}
+
+.tx-technical {
+  margin-top: 1.25rem;
+  border-top: 1px solid var(--line);
+}
+
+.tx-technical summary {
+  padding: 0.85rem 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.tx-technical summary:hover {
+  color: var(--accent);
+}
+
+.tx-technical .muted {
+  margin-top: 1.1rem;
+}
+
 .tx-details button.mono:hover {
   color: var(--accent);
 }

@@ -7,6 +7,7 @@ import { translations } from "@/lib/i18n";
 import "./styles/base.css";
 import "./styles/topbar.css";
 import "./styles/hero.css";
+import "./styles/flows.css";
 import "./styles/list.css";
 import "./styles/panel.css";
 import "./styles/dialog.css";

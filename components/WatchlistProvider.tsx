@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { ASSET_IDS, ASSETS, type AssetId } from "@/lib/assets";
 import { formats, translations, type Language } from "@/lib/i18n";
 import { addressName } from "@/lib/labels";
 import { notify } from "@/lib/notification";
@@ -15,6 +16,8 @@ const MAX_ACTIVITY = 100;
 const MAX_NOTIFICATION_AGE = 120;
 const MAX_SEPARATE_NOTIFICATIONS = 3;
 const TOAST_DURATION = 10_000;
+// scammers send tiny amounts from lookalike addresses, so tokens worth less than this are ignored
+const TOKEN_DUST_USD = 0.1;
 
 type WatchedAddress = { address: string; name: string; addedAt: number };
 type Activity = {
@@ -22,7 +25,9 @@ type Activity = {
   address: string;
   counterparty: string | null;
   incoming: boolean;
-  eth: number;
+  asset: AssetId;
+  amount: number;
+  log?: number;
   timestamp: number;
 };
 type Alert = { title: string; body: string; tag: string; path: string };
@@ -51,9 +56,21 @@ export function useWatchlist() {
   return context;
 }
 
+export const activityKey = ({ address, hash, log }: Pick<Activity, "address" | "hash" | "log">) =>
+  `${address}${hash}${log ?? ""}`;
+
+// activity that was stored before tokens were supported
+type OldActivity = Omit<Activity, "asset" | "amount"> & { eth: number };
+
 function parse(raw: string | null): Store {
   try {
-    return { ...EMPTY, ...JSON.parse(raw ?? "{}") };
+    const store: Store = { ...EMPTY, ...JSON.parse(raw ?? "{}") };
+    const activity = store.activity.map((item: Activity | OldActivity): Activity => {
+      if (!("eth" in item)) return item;
+      const { eth, ...rest } = item;
+      return { ...rest, asset: "eth", amount: eth };
+    });
+    return { ...store, activity };
   } catch {
     return EMPTY;
   }
@@ -66,7 +83,7 @@ export function WatchlistProvider({
   language: Language;
   children: React.ReactNode;
 }) {
-  const { blocks } = useFeed();
+  const { blocks, prices } = useFeed();
   const router = useRouter();
   const [store, setStore] = useState<Store | null>(null);
   const [toasts, setToasts] = useState<Alert[]>([]);
@@ -95,28 +112,34 @@ export function WatchlistProvider({
 
   useEffect(() => {
     if (!store?.watchlist.length) return;
-    for (const item of store.activity) handled.current.add(item.address + item.hash);
+    for (const item of store.activity) handled.current.add(activityKey(item));
 
     const arrived: Activity[] = [];
     for (const b of blocks) {
       for (const watched of store.watchlist) {
         if (b.timestamp < watched.addedAt) continue;
-        for (const tx of b.transactions) {
-          const incoming = tx.to === watched.address;
-          if (
-            (!incoming && tx.from !== watched.address) ||
-            handled.current.has(watched.address + tx.hash)
-          )
-            continue;
-          handled.current.add(watched.address + tx.hash);
-          arrived.push({
-            hash: tx.hash,
-            address: watched.address,
-            counterparty: incoming ? tx.from : tx.to,
-            incoming,
-            eth: tx.eth,
-            timestamp: b.timestamp,
-          });
+        for (const asset of ASSET_IDS) {
+          for (const { hash, from, to, amount, log } of b.transfers[asset] ?? []) {
+            const incoming = to === watched.address;
+            if (!incoming && from !== watched.address) continue;
+            const key = activityKey({ address: watched.address, hash, log });
+            if (handled.current.has(key)) continue;
+            handled.current.add(key);
+            const price = prices[asset];
+            if (log !== undefined && price !== undefined && amount * price < TOKEN_DUST_USD) {
+              continue;
+            }
+            arrived.push({
+              hash,
+              address: watched.address,
+              counterparty: incoming ? from : to,
+              incoming,
+              asset,
+              amount,
+              log,
+              timestamp: b.timestamp,
+            });
+          }
         }
       }
     }
@@ -150,8 +173,11 @@ export function WatchlistProvider({
             title:
               store.watchlist.find((w) => w.address === item.address)?.name ||
               addressName(item.address),
-            body: t.notificationBody(item.incoming, formats[language].amount(item.eth)),
-            tag: item.address + item.hash,
+            body: t.notificationBody(
+              item.incoming,
+              `${formats[language].rowAmount(item.amount)} ${ASSETS[item.asset].symbol}`,
+            ),
+            tag: activityKey(item),
             path: addressPath(language, item.address),
           }));
 
@@ -170,7 +196,7 @@ export function WatchlistProvider({
         });
       }
     }
-  }, [blocks, store, language, router]);
+  }, [blocks, prices, store, language, router]);
 
   const value = useMemo<Watchlist>(() => {
     const current = store ?? EMPTY;
