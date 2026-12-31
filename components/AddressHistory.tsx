@@ -136,33 +136,28 @@ export function AddressHistory({ address, language }: { address: string; languag
             <section className="ledger" aria-busy={status === "loading"}>
               <div className="ledger-header">
                 <h2>{t.history}</h2>
-                <div className="freshness">
-                  <p>
-                    {refreshState === "failed" && <b role="status">{t.refreshFailed} </b>}
-                    {updatedAt !== null && (
-                      <>
-                        {t.updated}{" "}
-                        <Age key={updatedAt} timestamp={updatedAt / 1000} language={language} />
-                      </>
-                    )}
-                  </p>
-                  <button
-                    type="button"
-                    className="refresh"
-                    aria-label={t.refresh}
-                    title={t.refresh}
-                    aria-busy={refreshState === "running"}
-                    disabled={refreshState === "running"}
-                    onClick={() => void history.refresh()}
-                  >
-                    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
-                      <path d="M20 12a8 8 0 1 1-2.34-5.66L20 8.7M20 3v5.7h-5.7" />
-                    </svg>
-                  </button>
-                  <Link className="back" href={addressPath(language)} transitionTypes={["back"]}>
-                    {t.yourWatchlist}
-                  </Link>
-                </div>
+                <button
+                  type="button"
+                  className="refresh"
+                  title={t.refresh}
+                  aria-label={t.refresh}
+                  aria-busy={refreshState === "running"}
+                  disabled={refreshState === "running"}
+                  onClick={() => void history.refresh()}
+                >
+                  <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+                    <path d="M20 12a8 8 0 1 1-2.34-5.66L20 8.7M20 3v5.7h-5.7" />
+                  </svg>
+                  <span role={refreshState === "failed" ? "alert" : undefined}>
+                    {refreshState === "failed"
+                      ? t.refreshFailed
+                      : refreshState === "running"
+                        ? t.refreshing
+                        : updatedAt !== null && (
+                            <Age key={updatedAt} timestamp={updatedAt / 1000} language={language} />
+                          )}
+                  </span>
+                </button>
                 <FilterPanel
                   filter={filter}
                   language={language}

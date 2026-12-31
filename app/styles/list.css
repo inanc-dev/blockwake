@@ -366,11 +366,6 @@ p.empty {
   color: var(--muted);
 }
 
-.back {
-  font-size: 0.875rem;
-  text-underline-offset: 0.25em;
-}
-
 .history .parties {
   grid-template-columns: 4.5rem 8.75rem minmax(0, 1fr);
 }
@@ -407,44 +402,36 @@ p.empty {
   color: var(--text);
 }
 
-.freshness {
+.ledger-header button.refresh {
   display: flex;
   align-items: center;
-  gap: 0.25rem;
-  font-size: 0.875rem;
-  font-variant-numeric: tabular-nums;
-  color: var(--muted);
-}
-
-.freshness b {
-  font-weight: 600;
-  color: var(--text);
-}
-
-.freshness .back {
-  margin-left: 1rem;
-  color: var(--text);
-}
-
-.ledger-header button.refresh {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 2.75rem;
-  margin: 0;
+  gap: 0.5rem;
+  margin-left: auto;
   padding: 0;
   border: 0;
-  color: var(--text);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+  transition: color 200ms ease;
 }
 
 .ledger-header button.refresh:hover {
   background: none;
-  color: var(--accent);
+  color: var(--text);
+}
+
+.refresh span {
+  min-width: 5.25rem;
+  text-align: left;
+}
+
+.ledger-header .refresh + .panel-wrap {
+  margin-left: 0;
 }
 
 .refresh svg {
   fill: none;
-  stroke: currentColor;
+  stroke: var(--accent);
   stroke-width: 2;
   stroke-linecap: square;
   stroke-linejoin: miter;
@@ -506,6 +493,10 @@ p.empty {
 }
 
 @media (max-width: 40rem) {
+  .ledger-header button.refresh {
+    margin-bottom: 0;
+  }
+
   .rows li {
     margin-inline: calc(var(--gutter) * -1);
     padding-inline: var(--gutter);
@@ -538,14 +529,6 @@ p.empty {
 
   .row-meta {
     grid-area: 3 / 1 / auto / span 2;
-  }
-
-  .freshness {
-    width: 100%;
-  }
-
-  .freshness .back {
-    margin-left: auto;
   }
 }
 
