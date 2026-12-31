@@ -96,3 +96,64 @@ footer {
   font-size: 0.875rem;
   color: var(--muted);
 }
+
+.credits {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.5rem 2rem;
+  margin-top: 1.5rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--line);
+}
+
+.credits strong {
+  margin-right: 0.5rem;
+  color: var(--text);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.credits a {
+  text-decoration: none;
+  transition: color 0.2s;
+}
+
+.credits a:hover {
+  color: var(--accent);
+}
+
+.sources {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.75rem;
+  margin-left: auto;
+}
+
+.sources a,
+.source-code {
+  color: var(--soft);
+}
+
+.source-code {
+  font-weight: 600;
+}
+
+@media (max-width: 44rem) {
+  .sources {
+    order: 1;
+    flex-basis: 100%;
+    margin-left: 0;
+  }
+
+  .source-code {
+    margin-left: auto;
+  }
+}
+
+@media (max-width: 22rem) {
+  .source-code {
+    order: 2;
+    margin-left: 0;
+  }
+}

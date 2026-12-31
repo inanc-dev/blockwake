@@ -14,6 +14,7 @@ import { Amount } from "./Amount";
 import { Backdrop } from "./Backdrop";
 import { CopyButton } from "./CopyButton";
 import { Details, RowButton, useDetails } from "./Details";
+import { Footer } from "./Footer";
 import { useFlowingList } from "./motion";
 import { PageTransition } from "./PageTransition";
 import { TopBar } from "./TopBar";
@@ -179,7 +180,7 @@ export function Addresses({ language }: { language: Language }) {
               </section>
             )}
           </main>
-          <footer>{t.watchlistNote}</footer>
+          <Footer note={t.watchlistNote} language={language} />
         </div>
       </PageTransition>
 

@@ -29,6 +29,7 @@ import { CopyButton } from "./CopyButton";
 import { Details, RowButton, useDetails } from "./Details";
 import { useFeed } from "./FeedProvider";
 import { FilterChips, FilterPanel } from "./FilterPanel";
+import { Footer } from "./Footer";
 import { AnimatedNumber, useFadeOut, useFlowingList } from "./motion";
 import { PageTransition } from "./PageTransition";
 import { TopBar } from "./TopBar";
@@ -354,7 +355,7 @@ export function LiveFeed({ language }: { language: Language }) {
             </section>
           </main>
 
-          <footer>{t.footnote}</footer>
+          <Footer note={t.footnote} language={language} />
         </div>
       </PageTransition>
 

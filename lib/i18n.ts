@@ -87,6 +87,8 @@ const tr = {
   showMore: (n: number) => `${n} işlem daha göster`,
   footnote:
     "Gerçekleşen doğrudan ETH transferleri listelenir, başarısız olanlar gösterilmez. Borsa adları, borsaların açıkladığı rezerv adreslerinden ve herkese açık etiketlerden derlendi. Dolar değerleri güncel ETH fiyatıyla hesaplanır.",
+  dataFrom: "Veri",
+  sourceCode: "Kaynak kodu",
 
   menu: "Sayfalar",
   liveFeed: "Canlı akış",
@@ -263,6 +265,8 @@ const en: typeof tr = {
   showMore: (n) => `Show ${n} more ${plural(n, "transaction", "transactions")}`,
   footnote:
     "Successful direct ETH transfers are listed, failed ones are left out. Exchange names come from reserve addresses published by the exchanges and from public labels. Dollar values use the current ETH price.",
+  dataFrom: "Data",
+  sourceCode: "Source code",
 
   menu: "Pages",
   liveFeed: "Live feed",

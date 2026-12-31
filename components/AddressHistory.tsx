@@ -22,6 +22,7 @@ import { CopyButton } from "./CopyButton";
 import { Details, RowButton, useDetails } from "./Details";
 import { useFeed } from "./FeedProvider";
 import { FilterChips, FilterPanel } from "./FilterPanel";
+import { Footer } from "./Footer";
 import { AnimatedNumber, useFlowingList } from "./motion";
 import { PageTransition } from "./PageTransition";
 import { TopBar } from "./TopBar";
@@ -269,7 +270,7 @@ export function AddressHistory({ address, language }: { address: string; languag
               )}
             </section>
           </main>
-          <footer>{t.historyNote}</footer>
+          <Footer note={t.historyNote} language={language} />
         </div>
       </PageTransition>
 
