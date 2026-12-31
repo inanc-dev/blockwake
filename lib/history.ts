@@ -1,0 +1,98 @@
+import { formatEther } from "viem";
+import { createCache } from "./cache";
+import { ethClient } from "./eth";
+import type { HistoryEntry, HistoryResponse } from "./types";
+
+// For Etherscan use HISTORY_API_URL=https://api.etherscan.io/v2/api?chainid=1 and HISTORY_API_KEY
+const SOURCE =
+  process.env.HISTORY_API_URL ?? "https://api.routescan.io/v2/network/mainnet/evm/1/etherscan/api";
+export const PAGE_SIZES = [50, 1000];
+export const MAX_HISTORY = 10_000;
+
+// the keyless limit is 2 requests per second
+const REQUEST_GAP = 550;
+const MAX_QUEUE_WAIT = 8_000;
+
+type RawTransaction = {
+  hash: string;
+  timeStamp: string;
+  from: string;
+  to: string;
+  contractAddress: string;
+  value: string;
+  isError: string;
+  methodId?: string;
+  functionName?: string;
+};
+
+export type HistoryQuery = {
+  address: string;
+  page: number;
+  size: number;
+  until: number;
+  oldestFirst: boolean;
+};
+
+let nextSlot = 0;
+async function waitTurn() {
+  const now = Date.now();
+  const slot = Math.max(nextSlot + REQUEST_GAP, now);
+  if (slot - now > MAX_QUEUE_WAIT) throw new Error("request queue is full");
+  nextSlot = slot;
+  await new Promise((r) => setTimeout(r, slot - now));
+}
+
+function convert(raw: RawTransaction, address: string): HistoryEntry {
+  const to = raw.to || raw.contractAddress || null;
+  const outgoing = raw.from.toLowerCase() === address;
+  const incoming = to?.toLowerCase() === address;
+  const selector = raw.methodId && raw.methodId !== "0x" ? raw.methodId : null;
+  return {
+    hash: raw.hash,
+    direction: outgoing && incoming ? "self" : outgoing ? "outgoing" : "incoming",
+    counterparty: outgoing ? to : raw.from,
+    createsContract: !raw.to,
+    eth: Number(formatEther(BigInt(raw.value))),
+    method: raw.functionName?.split("(")[0] || selector,
+    failed: raw.isError === "1",
+    timestamp: Number(raw.timeStamp),
+  };
+}
+
+const cached = createCache<Omit<HistoryResponse, "balance">>(20_000);
+
+export const getHistory = (query: HistoryQuery) => cached(JSON.stringify(query), () => load(query));
+
+async function load({ address, page, size, until, oldestFirst }: HistoryQuery) {
+  // with a fixed endblock the API serves a stale cached response
+  const endBlock = until || Number(await ethClient.getBlockNumber().catch(() => 999_999_999n));
+
+  const url = new URL(SOURCE);
+  const query = {
+    module: "account",
+    action: "txlist",
+    address,
+    startblock: "0",
+    endblock: String(endBlock),
+    page: String(page),
+    offset: String(size),
+    sort: oldestFirst ? "asc" : "desc",
+    ...(process.env.HISTORY_API_KEY && { apikey: process.env.HISTORY_API_KEY }),
+  };
+  for (const [name, value] of Object.entries(query)) url.searchParams.set(name, value);
+
+  await waitTurn();
+  const response = await fetch(url, { signal: AbortSignal.timeout(15_000), cache: "no-store" });
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  // errors also come back as 200, with a string in result
+  const { result } = (await response.json()) as { result: RawTransaction[] | string | null };
+  if (!Array.isArray(result)) throw new Error(String(result));
+
+  const hasNext = result.length === size && (page + 1) * size <= MAX_HISTORY;
+  return {
+    transactions: result.map((tx) => convert(tx, address)),
+    next: hasNext
+      ? `page=${page + 1}&size=${size}&until=${endBlock}${oldestFirst ? "&order=oldest" : ""}`
+      : null,
+  };
+}
