@@ -40,12 +40,13 @@ Then open http://localhost:3000. No API keys are required.
 
 All settings are optional. Copy `.env.example` to `.env.local` to change them.
 
-| Variable          | Default                               | Purpose                                 |
-| ----------------- | ------------------------------------- | --------------------------------------- |
-| `RPC_URL`         | `https://ethereum-rpc.publicnode.com` | Ethereum JSON-RPC endpoint              |
-| `HISTORY_API_URL` | Routescan                             | Any Etherscan-compatible API            |
-| `HISTORY_API_KEY` |                                       | Key for that API                        |
-| `SITE_URL`        | `http://localhost:3000`               | Public address, used for share previews |
+| Variable           | Default                               | Purpose                                            |
+| ------------------ | ------------------------------------- | -------------------------------------------------- |
+| `RPC_URL`          | `https://ethereum-rpc.publicnode.com` | Ethereum JSON-RPC endpoint                         |
+| `HISTORY_API_URL`  | Routescan                             | Any Etherscan-compatible API                       |
+| `HISTORY_API_KEY`  |                                       | Key for that API                                   |
+| `SITE_URL`         | `http://localhost:3000`               | Public address, used for share previews            |
+| `CLIENT_IP_HEADER` | `x-forwarded-for`                     | Header with the visitor's address, for rate limits |
 
 The live feed keeps a connection open to each visitor, so the app needs a host that runs a long-lived Node.js process.
 

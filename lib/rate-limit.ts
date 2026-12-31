@@ -3,11 +3,13 @@ const CLEANUP_THRESHOLD = 5_000;
 
 const counters = new Map<string, { count: number; resetsAt: number }>();
 
+// proxies append to the header, so only the last address is not up to the client
 const clientIp = ({ headers }: Request) =>
-  headers.get("cf-connecting-ip") ??
-  headers.get("x-real-ip") ??
-  headers.get("x-forwarded-for")?.split(",")[0].trim() ??
-  "unknown";
+  headers
+    .get(process.env.CLIENT_IP_HEADER || "x-forwarded-for")
+    ?.split(",")
+    .at(-1)
+    ?.trim() || "unknown";
 
 export function checkRateLimit(request: Request, name: string, perMinute: number) {
   const now = Date.now();
