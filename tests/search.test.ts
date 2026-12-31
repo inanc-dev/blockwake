@@ -7,11 +7,16 @@ const HASH = `0x${"ab12".repeat(16)}`;
 
 test("recognises an address regardless of case and whitespace", () => {
   const mixedCase = `  0x${ADDRESS.slice(2).toUpperCase()} `;
-  assert.deepEqual(parseSearch(mixedCase), { text: ADDRESS, address: ADDRESS, hash: null });
+  assert.deepEqual(parseSearch(mixedCase), {
+    text: ADDRESS,
+    address: ADDRESS,
+    hash: null,
+    block: null,
+  });
 });
 
 test("recognises a transaction hash", () => {
-  assert.deepEqual(parseSearch(HASH), { text: HASH, address: null, hash: HASH });
+  assert.deepEqual(parseSearch(HASH), { text: HASH, address: null, hash: HASH, block: null });
 });
 
 test("pulls the address or hash out of an Etherscan link", () => {
@@ -20,7 +25,22 @@ test("pulls the address or hash out of an Etherscan link", () => {
 });
 
 test("keeps partial input as plain text", () => {
-  assert.deepEqual(parseSearch("Binance"), { text: "binance", address: null, hash: null });
+  assert.deepEqual(parseSearch("Binance"), {
+    text: "binance",
+    address: null,
+    hash: null,
+    block: null,
+  });
   assert.equal(parseSearch(ADDRESS.slice(0, 20)).address, null);
   assert.equal(parseSearch(`${ADDRESS}ff`).address, null);
+});
+
+test("recognises a block number with or without separators", () => {
+  for (const input of ["26752349", "26.752.349", " 26,752,349 ", "#26752349"]) {
+    assert.equal(parseSearch(input).block, 26752349, input);
+  }
+  assert.equal(parseSearch("0").block, 0);
+  for (const input of ["", "26.75", "1.5", "12345678901", "26752349a"]) {
+    assert.equal(parseSearch(input).block, null, input);
+  }
 });

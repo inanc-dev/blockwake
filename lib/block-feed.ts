@@ -1,4 +1,4 @@
-import { formatEther, formatGwei, numberToHex, type Hex } from "viem";
+import { fetchBlock } from "./block";
 import { ethClient } from "./eth";
 import { getEthPrice } from "./eth-price";
 import type { Block, FeedMessage } from "./types";
@@ -7,7 +7,6 @@ const POLL_INTERVAL = 4_000;
 const INITIAL_BLOCKS = 10;
 const BUFFER_SIZE = 20;
 const MAX_REORG_DEPTH = 5;
-const RECEIPT_ATTEMPTS = 3;
 
 type Listener = (message: FeedMessage) => void;
 
@@ -96,47 +95,10 @@ class BlockFeed {
     return repaired;
   }
 
-  // receipts can lag slightly behind the block
-  private async failedHashes(number: number) {
-    for (let i = 0; i < RECEIPT_ATTEMPTS; i++) {
-      const receipts = await this.client
-        .request<{
-          Method: "eth_getBlockReceipts";
-          Parameters: [Hex];
-          ReturnType: { transactionHash: Hex; status: Hex }[] | null;
-        }>({ method: "eth_getBlockReceipts", params: [numberToHex(number)] })
-        .catch(() => null);
-      if (receipts?.length) {
-        return new Set(receipts.filter((r) => r.status === "0x0").map((r) => r.transactionHash));
-      }
-      await new Promise((r) => setTimeout(r, 700));
-    }
-    console.error("Could not read receipts for block", number);
-    return new Set<Hex>();
-  }
-
-  private async fetchBlock(number: number): Promise<Block> {
-    const [b, failed] = await Promise.all([
-      this.client.getBlock({ blockNumber: BigInt(number), includeTransactions: true }),
-      this.failedHashes(number),
-    ]);
-    return {
-      number,
-      hash: b.hash,
-      parentHash: b.parentHash,
-      timestamp: Number(b.timestamp),
-      transactionCount: b.transactions.length,
-      baseFeeGwei: Number(formatGwei(b.baseFeePerGas ?? 0n)),
-      transactions: b.transactions
-        .filter((tx) => tx.value > 0n && !failed.has(tx.hash))
-        .map((tx) => ({
-          hash: tx.hash,
-          from: tx.from,
-          to: tx.to,
-          eth: Number(formatEther(tx.value)),
-          index: tx.transactionIndex ?? 0,
-        })),
-    };
+  private async fetchBlock(number: number) {
+    const { block, receiptsMissing } = await fetchBlock(number);
+    if (receiptsMissing) console.error("Could not read receipts for block", number);
+    return block;
   }
 }
 
