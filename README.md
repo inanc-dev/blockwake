@@ -11,7 +11,6 @@ A live view of ETH moving on Ethereum. Every block leaves a wake of transfers be
 - **Search and filters** by address, transaction hash, block number, exchange name or amount range.
 - **Address pages** with balance and transaction history, filtered by direction and amount, sorted by date or size.
 - **Watchlist** with in-app alerts, desktop notifications and separate sounds for incoming and outgoing transfers.
-- **English and Turkish**, chosen from the visitor's country or browser language.
 
 There is no wallet connection, account or database. The watchlist stays in the browser.
 
