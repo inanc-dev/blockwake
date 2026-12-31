@@ -8,6 +8,9 @@
   --soft: #d6d0e2;
   --accent: #b8a2ff;
   --violet: #7c5ce0;
+  /* still told apart with red-green colour blindness */
+  --rising: #26a69a;
+  --falling: #ef5350;
   --gutter: max(clamp(1rem, 4vw, 3rem), calc((100% - 76rem) / 2));
   --font-body: var(--font-montserrat), system-ui, sans-serif;
   --font-mono: var(--font-martian), ui-monospace, monospace;

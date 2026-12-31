@@ -196,13 +196,13 @@
 }
 
 .price-candles {
-  --candle: #7a728f;
+  --candle: var(--falling);
   fill: var(--candle);
   stroke: var(--candle);
 }
 
 .price-candles [data-rising="true"] {
-  --candle: var(--accent);
+  --candle: var(--rising);
   fill: var(--candle);
   stroke: var(--candle);
 }
@@ -336,6 +336,14 @@
 
 .price-tip[data-beside] {
   left: var(--at);
+}
+
+.price-tip[data-beside] [data-up] {
+  color: var(--falling);
+}
+
+.price-tip[data-beside] [data-up="true"] {
+  color: var(--rising);
 }
 
 .price-tip[data-beside="right"] {
