@@ -8,7 +8,7 @@ A live view of ETH moving on Ethereum. Every block leaves a wake of transfers be
 
 - **Live feed** of successful ETH transfers, block by block, with amounts in ETH and USD. Transfers of 1,000 ETH or more stand out.
 - **Exchange labels** for 794 wallets of 19 exchanges, including Binance, Coinbase, OKX, Kraken and Paribu.
-- **Search and filters** by address, transaction hash, exchange name or amount range. Addresses and transaction hashes can be copied with one click.
+- **Search and filters** by address, transaction hash, block number, exchange name or amount range. Addresses and transaction hashes can be copied with one click.
 - **Address pages** with balance and transaction history, filtered by direction and amount, sorted by date or size.
 - **Watchlist** with in-app alerts, desktop notifications and separate sounds for incoming and outgoing transfers.
 - **English and Turkish**, chosen from the visitor's country or browser language.
