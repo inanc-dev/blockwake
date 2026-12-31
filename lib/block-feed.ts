@@ -97,7 +97,8 @@ class BlockFeed {
 
   private async fetchBlock(number: number) {
     const { block, receiptsMissing } = await fetchBlock(number);
-    if (receiptsMissing) console.error("Could not read receipts for block", number);
+    // without receipts a failed transfer would look successful, so retry on the next poll
+    if (receiptsMissing) throw new Error(`no receipts for block ${number}`);
     return block;
   }
 }
