@@ -1,0 +1,448 @@
+.eth-price {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 2.75rem;
+  margin: -0.5rem 0.5rem -0.5rem auto;
+  padding: 0;
+  background: none;
+  border: 0;
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--muted);
+}
+
+.eth-label {
+  margin-right: -0.25rem;
+}
+
+.eth-price strong {
+  font-weight: 600;
+  color: var(--soft);
+  transition: color 200ms ease;
+}
+
+.eth-price:hover strong {
+  color: var(--text);
+}
+
+.sparkline {
+  position: relative;
+  width: 4.75rem;
+  height: 1.375rem;
+}
+
+.sparkline svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.sparkline polygon {
+  fill: var(--violet);
+  fill-opacity: 0.3;
+}
+
+.sparkline i {
+  position: absolute;
+  right: -2px;
+  width: 4px;
+  height: 4px;
+  background: var(--text);
+  translate: 0 -50%;
+}
+
+:is(.sparkline, .price-plot) polyline {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 1.5;
+  stroke-linejoin: miter;
+  vector-effect: non-scaling-stroke;
+}
+
+.eth-price b {
+  min-width: 2.9rem;
+  font-weight: 600;
+  text-align: left;
+}
+
+:is(.eth-price, .price-chart) [data-up="true"] {
+  color: var(--accent);
+}
+
+.dialog[data-wide="true"] {
+  width: min(56rem, calc(100vw - 2rem));
+}
+
+.price-chart {
+  font-variant-numeric: tabular-nums;
+}
+
+.price-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem 2rem;
+}
+
+.price-now {
+  font-size: clamp(2rem, 1.4rem + 2.4vw, 2.875rem);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: 0.01em;
+}
+
+.price-change {
+  margin-top: 0.35rem;
+  font-size: 0.9375rem;
+  color: var(--soft);
+}
+
+.price-change b {
+  margin-right: 0.35rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.price-change span {
+  margin-left: 0.35rem;
+  color: var(--muted);
+}
+
+.price-ranges {
+  position: relative;
+  display: grid;
+  flex: 0 1 17rem;
+  grid-template-columns: repeat(4, 1fr);
+  border-bottom: 1px solid var(--border);
+}
+
+.price-ranges::after {
+  content: "";
+  position: absolute;
+  bottom: -1px;
+  left: calc(var(--picked) * 25%);
+  width: 25%;
+  height: 2px;
+  background: var(--accent);
+  transition: left 350ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.price-ranges button {
+  min-height: 2.5rem;
+  padding: 0;
+  background: none;
+  border: 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--muted);
+  transition: color 200ms ease;
+}
+
+.price-ranges button:is(:hover, [aria-pressed="true"]) {
+  color: var(--text);
+}
+
+.price-plot {
+  position: relative;
+  height: clamp(15rem, 42vh, 21rem);
+  margin: 1.25rem 3.75rem 0 0;
+  touch-action: pan-y;
+  cursor: crosshair;
+  user-select: none;
+  transition: opacity 200ms ease;
+}
+
+.price-plot[data-loading="true"] {
+  opacity: 0.55;
+}
+
+.price-plot.empty {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 0.75rem;
+  margin-right: 0;
+  padding: 0;
+  cursor: default;
+}
+
+.price-plot > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.price-plot polyline {
+  stroke-width: 2;
+}
+
+.price-plot stop {
+  stop-color: var(--violet);
+}
+
+.price-plot [data-side="below"] :is(polyline, stop) {
+  stroke: #8f88a3;
+  stop-color: #5d5670;
+}
+
+.price-tick {
+  position: absolute;
+  inset-inline: 0;
+  height: 1px;
+  background: var(--line);
+}
+
+.price-tick small {
+  position: absolute;
+  left: calc(100% + 1rem);
+  font-size: 0.75rem;
+  line-height: 1;
+  color: var(--muted);
+  translate: 0 -50%;
+}
+
+.price-start {
+  position: absolute;
+  inset-inline: 0;
+  height: 1px;
+  background: repeating-linear-gradient(90deg, var(--muted) 0 4px, transparent 4px 9px);
+  opacity: 0.7;
+}
+
+.price-bars {
+  position: absolute;
+  inset: 84% 0 0;
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+}
+
+.price-bars i {
+  flex: 1;
+  min-height: 1px;
+  background: var(--violet);
+  opacity: 0.45;
+}
+
+.price-peak {
+  position: absolute;
+  padding: 0 0.35rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--soft);
+  translate: var(--shift) calc(-100% - 0.35rem);
+  animation: fade-in 300ms ease-out 350ms both;
+}
+
+.price-peak[data-side="low"] {
+  translate: var(--shift) 0.35rem;
+}
+
+.price-live,
+.price-dot {
+  position: absolute;
+  width: 0.625rem;
+  height: 0.625rem;
+  background: var(--accent);
+  translate: -50% -50%;
+}
+
+.price-live {
+  left: 100%;
+  transition: top 550ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.price-live::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 1px solid var(--accent);
+  animation: live-pulse 2.4s ease-out infinite;
+}
+
+@keyframes live-pulse {
+  to {
+    scale: 3;
+    opacity: 0;
+  }
+}
+
+.price-dot {
+  background: var(--bg);
+  border: 2px solid var(--text);
+}
+
+.price-rule {
+  position: absolute;
+  inset-block: 0;
+  width: 1px;
+  background: var(--soft);
+  opacity: 0.5;
+}
+
+.price-tip {
+  position: absolute;
+  top: -0.5rem;
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 0 0.75rem;
+  align-items: baseline;
+  padding: 0.45rem 0.7rem;
+  background: var(--surface);
+  border: 1px solid var(--accent);
+  font-size: 0.8125rem;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.price-tip b {
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.price-tip small {
+  grid-column: 1 / -1;
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+.price-times {
+  display: flex;
+  justify-content: space-between;
+  min-height: 1.25rem;
+  margin: 0.5rem 3.75rem 0 0;
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+.price-stats {
+  display: grid;
+  grid-template-columns: auto minmax(4rem, 1fr) auto auto;
+  align-items: end;
+  gap: 1rem 1.25rem;
+  margin-top: 1.25rem;
+  padding-top: 1.1rem;
+  border-top: 1px solid var(--line);
+}
+
+.price-stats dt {
+  font-size: 0.8125rem;
+  color: var(--muted);
+}
+
+.price-stats dd {
+  font-weight: 600;
+}
+
+.price-span {
+  position: relative;
+  height: 2px;
+  margin-bottom: 0.65rem;
+  background: linear-gradient(90deg, var(--border), var(--accent));
+}
+
+.price-span i {
+  position: absolute;
+  top: 50%;
+  width: 0.75rem;
+  height: 0.75rem;
+  background: var(--bg);
+  border: 2px solid var(--text);
+  translate: -50% -50%;
+  transition: left 550ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.price-volume {
+  margin-left: 1.25rem;
+  padding-left: 1.5rem;
+  border-left: 1px solid var(--line);
+}
+
+.price-source {
+  margin-top: 1rem;
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+@media (min-width: 56.01rem) {
+  .eth-price + .status {
+    margin-left: 0;
+  }
+}
+
+@media (max-width: 56rem) {
+  .eth-price {
+    margin-block: 0;
+  }
+}
+
+@media (max-width: 30rem) {
+  .eth-price {
+    margin-right: 0;
+  }
+
+  .eth-price :is(.eth-label, .sparkline) {
+    display: none;
+  }
+
+  .eth-price b {
+    min-width: 0;
+  }
+}
+
+@media (max-width: 22rem) {
+  .eth-price b {
+    display: none;
+  }
+}
+
+@media (max-width: 40rem) {
+  .price-ranges {
+    flex-basis: 100%;
+  }
+
+  .price-ranges button {
+    min-height: 2.75rem;
+  }
+
+  .price-plot {
+    height: 14rem;
+    margin-right: 3.25rem;
+  }
+
+  .price-tick small {
+    left: calc(100% + 0.75rem);
+  }
+
+  .price-times {
+    margin-right: 3.25rem;
+  }
+
+  .price-volume {
+    grid-column: 1 / -1;
+    display: flex;
+    justify-content: space-between;
+    margin: 0;
+    padding: 0.75rem 0 0;
+    border: 0;
+    border-top: 1px solid var(--line);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .price-live::after,
+  .price-peak {
+    animation: none;
+  }
+
+  .price-ranges::after,
+  .price-live,
+  .price-span i {
+    transition: none;
+  }
+}

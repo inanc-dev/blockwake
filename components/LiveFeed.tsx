@@ -43,7 +43,7 @@ const addressMatches = (address: string | null, query: string) =>
 
 export function LiveFeed({ language }: { language: Language }) {
   const t = translations[language];
-  const { integer, shortAmount, fee, time, date, usd, usdShort } = formats[language];
+  const { integer, shortAmount, fee, time, date, usdShort } = formats[language];
 
   const { blocks, ethUsd } = useFeed();
   const [filter, setFilter] = useFilter(language);
@@ -168,9 +168,6 @@ export function LiveFeed({ language }: { language: Language }) {
                     <strong>
                       ≈ <AnimatedNumber value={total * ethUsd} format={usdShort} />
                     </strong>
-                    <span>
-                      1 ETH = <AnimatedNumber value={ethUsd} format={usd.format} />
-                    </span>
                   </p>
                 )}
                 <p className="block-stats">

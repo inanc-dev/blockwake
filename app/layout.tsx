@@ -11,6 +11,7 @@ import "./styles/list.css";
 import "./styles/panel.css";
 import "./styles/dialog.css";
 import "./styles/copy.css";
+import "./styles/price.css";
 import "./styles/transitions.css";
 
 const montserrat = Montserrat({ subsets: ["latin", "latin-ext"], variable: "--font-montserrat" });

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { translations, type Language } from "@/lib/i18n";
 import { addressPath, isSection } from "@/lib/paths";
+import { EthPrice } from "./EthPrice";
 import { useFeed } from "./FeedProvider";
 import { LanguageSwitch } from "./LanguageSwitch";
 import { useWatchlist } from "./WatchlistProvider";
@@ -15,7 +16,7 @@ type Props = { language: Language; paused?: boolean; backToLive?: () => void };
 export function TopBar({ language, paused = false, backToLive }: Props) {
   const t = translations[language];
   const path = usePathname();
-  const { blocks, connected, healthy } = useFeed();
+  const { blocks, connected, healthy, ethUsd } = useFeed();
   const { unseenCount } = useWatchlist();
 
   const status: keyof typeof t.status = !connected
@@ -66,6 +67,7 @@ export function TopBar({ language, paused = false, backToLive }: Props) {
           )}
         </Link>
       </nav>
+      {ethUsd !== null && <EthPrice price={ethUsd} language={language} />}
       <p className="status" data-live={status === "live"} role="status">
         <svg className="pulse" viewBox="0 0 44 18" width="44" height="18" aria-hidden="true">
           <path d={status === "live" ? PULSE : "M0 9H44"} />

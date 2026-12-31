@@ -91,9 +91,6 @@ export function AddressHistory({ address, language }: { address: string; languag
                   <strong>
                     ≈ <AnimatedNumber value={balance * ethUsd} format={usd.format} />
                   </strong>
-                  <span>
-                    1 ETH = <AnimatedNumber value={ethUsd} format={usd.format} />
-                  </span>
                 </p>
               )}
               <CopyButton value={address} label={t.copyAddress} language={language} />

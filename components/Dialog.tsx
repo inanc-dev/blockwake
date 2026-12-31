@@ -10,10 +10,11 @@ type Props = {
   language: Language;
   onClosed: () => void;
   back?: () => void;
+  wide?: boolean;
   children: React.ReactNode;
 };
 
-export function Dialog({ title, language, onClosed, back, children }: Props) {
+export function Dialog({ title, language, onClosed, back, wide, children }: Props) {
   const t = translations[language];
   const ref = useRef<HTMLDialogElement>(null);
 
@@ -31,6 +32,7 @@ export function Dialog({ title, language, onClosed, back, children }: Props) {
     <dialog
       ref={ref}
       className="dialog"
+      data-wide={wide}
       aria-labelledby="dialog-heading"
       onCancel={(e) => {
         e.preventDefault();

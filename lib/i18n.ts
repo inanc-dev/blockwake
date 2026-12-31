@@ -156,6 +156,20 @@ const tr = {
   noMatches: "Bu filtreye uyan işlem yok.",
   historyError: "İşlem geçmişi alınamadı. Kaynak geçici olarak yanıt vermiyor olabilir.",
   tryAgain: "Tekrar dene",
+  ethPrice: "ETH fiyatı",
+  priceChart: "Fiyat grafiğini aç",
+  priceRange: "Zaman aralığı",
+  priceRanges: {
+    day: { short: "24s", long: "son 24 saat" },
+    week: { short: "7g", long: "son 7 gün" },
+    month: { short: "30g", long: "son 30 gün" },
+    year: { short: "1y", long: "son 1 yıl" },
+  },
+  lowest: "En düşük",
+  highest: "En yüksek",
+  volume: "İşlem hacmi",
+  priceSource: "Fiyat ve hacim Coinbase’den. Kesik çizgi, dönemin başındaki fiyatı gösterir.",
+  priceError: "Fiyat geçmişi alınamadı.",
   pageMissing: "Böyle bir sayfa yok",
   pageMissingNote: "Bağlantı eski ya da eksik olabilir.",
   pageError: "Bir şeyler ters gitti",
@@ -317,6 +331,20 @@ const en: typeof tr = {
   noMatches: "No transactions match this filter.",
   historyError: "Could not load the history. The source may be temporarily unavailable.",
   tryAgain: "Try again",
+  ethPrice: "ETH price",
+  priceChart: "Open the price chart",
+  priceRange: "Time range",
+  priceRanges: {
+    day: { short: "24h", long: "last 24 hours" },
+    week: { short: "7d", long: "last 7 days" },
+    month: { short: "30d", long: "last 30 days" },
+    year: { short: "1y", long: "last year" },
+  },
+  lowest: "Low",
+  highest: "High",
+  volume: "Volume",
+  priceSource: "Price and volume from Coinbase. The dashed line marks the price at the start.",
+  priceError: "Could not load the price history.",
   pageMissing: "This page does not exist",
   pageMissingNote: "The link may be old or incomplete.",
   pageError: "Something went wrong",
@@ -339,6 +367,7 @@ function createFormats(numberLocale: string, timeLocale: string) {
     currency: "USD",
     maximumFractionDigits: 0,
   });
+  const dayMonth = new Intl.DateTimeFormat(timeLocale, { day: "numeric", month: "short" });
   const amount = (eth: number) =>
     eth < 0.0001 ? `<${long.format(0.0001)}` : (eth >= 100 ? short : long).format(eth);
   return {
@@ -357,6 +386,18 @@ function createFormats(numberLocale: string, timeLocale: string) {
     fee: new Intl.NumberFormat(numberLocale, { maximumSignificantDigits: 3 }),
     time: new Intl.DateTimeFormat(timeLocale, { timeStyle: "medium" }),
     date: new Intl.DateTimeFormat(timeLocale, { dateStyle: "medium", timeStyle: "medium" }),
+    percent: new Intl.NumberFormat(numberLocale, {
+      style: "percent",
+      maximumFractionDigits: 1,
+      signDisplay: "exceptZero",
+    }),
+    tick: {
+      day: new Intl.DateTimeFormat(timeLocale, { timeStyle: "short" }),
+      week: dayMonth,
+      month: dayMonth,
+      year: new Intl.DateTimeFormat(timeLocale, { month: "short", year: "numeric" }),
+    },
+    day: new Intl.DateTimeFormat(timeLocale, { dateStyle: "medium" }),
     amount,
     rowAmount: (eth: number) => (eth >= 1000 ? whole.format(eth) : amount(eth)),
   };

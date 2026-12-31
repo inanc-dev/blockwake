@@ -36,6 +36,32 @@ export function AnimatedNumber({
   return <>{format(shown)}</>;
 }
 
+export function useMorph(target: number[] | null) {
+  const [shape, setShape] = useState(target);
+  const current = useRef(target);
+  const key = target?.join();
+
+  useEffect(() => {
+    const from = current.current;
+    const show = (next: number[] | null) => {
+      current.current = next;
+      setShape(next);
+    };
+    if (!target || !from || prefersReducedMotion() || document.hidden) return show(target);
+
+    const t0 = performance.now();
+    let frame = requestAnimationFrame(function step(now) {
+      const t = Math.min(1, Math.max(0, (now - t0) / 550));
+      const eased = 1 - (1 - t) ** 3;
+      show(t === 1 ? target : target.map((v, i) => from[i] + (v - from[i]) * eased));
+      if (t < 1) frame = requestAnimationFrame(step);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [key]);
+
+  return shape;
+}
+
 export function useFadeOut<T>(value: T, ref: RefObject<HTMLElement | null>) {
   const [settled, setSettled] = useState(value);
 

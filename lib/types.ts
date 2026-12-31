@@ -48,6 +48,13 @@ export type HistoryResponse = {
   next: string | null;
 };
 
+export type PriceRange = "day" | "week" | "month" | "year";
+
+export type PriceHistory = {
+  points: [timestamp: number, price: number][];
+  volumes: [timestamp: number, eth: number][];
+};
+
 export type FeedMessage =
   | { type: "blocks"; blocks: Block[] }
   | { type: "price"; ethUsd: number }
