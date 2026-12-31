@@ -36,7 +36,8 @@ import { TopBar } from "./TopBar";
 import { useBlockLookup } from "./useBlockLookup";
 import { useFilter } from "./useFilter";
 
-const PAGE_SIZE = 50;
+const FIRST_ROWS = 15;
+const MORE_ROWS = 30;
 
 const addressMatches = (address: string | null, query: string) =>
   address !== null &&
@@ -51,14 +52,14 @@ export function LiveFeed({ language }: { language: Language }) {
   const [search, setSearch] = useState("");
   const [selectedNumber, setSelectedNumber] = useState<number | null>(null);
   const [frozen, setFrozen] = useState<Block[] | null>(null);
-  const [limit, setLimit] = useState(PAGE_SIZE);
+  const [limit, setLimit] = useState(FIRST_ROWS);
   const details = useDetails();
   const listRef = useRef<HTMLOListElement>(null);
   const listedNumber = useFadeOut(selectedNumber, listRef);
 
   const showBlock = (number: number | null) => {
     setSelectedNumber(number);
-    setLimit(PAGE_SIZE);
+    setLimit(FIRST_ROWS);
   };
   const lookup = useBlockLookup((number) => {
     setSearch("");
@@ -113,7 +114,7 @@ export function LiveFeed({ language }: { language: Language }) {
   const clearSearch = () => {
     setSearch("");
     setSelectedNumber(null);
-    setLimit(PAGE_SIZE);
+    setLimit(FIRST_ROWS);
   };
   const onDialogClosed = () => {
     const { address: fullAddress, hash } = parseSearch(search);
@@ -139,7 +140,7 @@ export function LiveFeed({ language }: { language: Language }) {
   };
   const changeFilter = (f: HistoryFilter) => {
     setFilter(f);
-    setLimit(PAGE_SIZE);
+    setLimit(FIRST_ROWS);
   };
 
   const total = block?.transactions.reduce((n, tx) => n + tx.eth, 0) ?? 0;
@@ -219,7 +220,7 @@ export function LiveFeed({ language }: { language: Language }) {
                     const full = fullAddress ?? hash;
                     setSearch(e.target.value);
                     lookup.cancel();
-                    setLimit(PAGE_SIZE);
+                    setLimit(FIRST_ROWS);
                     if (full) details.open(full);
                   }}
                   onKeyDown={(e) => {
@@ -347,9 +348,9 @@ export function LiveFeed({ language }: { language: Language }) {
                 <button
                   type="button"
                   className="load-more"
-                  onClick={() => setLimit(limit + PAGE_SIZE)}
+                  onClick={() => setLimit(limit + MORE_ROWS)}
                 >
-                  {t.showMore(Math.min(PAGE_SIZE, rows.length - limit))}
+                  {t.showMore(Math.min(MORE_ROWS, rows.length - limit))}
                 </button>
               )}
             </section>
