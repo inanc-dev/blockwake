@@ -1,0 +1,98 @@
+:root {
+  --bg: #111016;
+  --surface: #1b1922;
+  --line: #2f2b3a;
+  --border: #4d4660;
+  --text: #f5f3f9;
+  --muted: #a9a2b8;
+  --soft: #d6d0e2;
+  --accent: #b8a2ff;
+  --violet: #7c5ce0;
+  --gutter: max(clamp(1rem, 4vw, 3rem), calc((100% - 76rem) / 2));
+  --font-body: var(--font-montserrat), system-ui, sans-serif;
+  --font-mono: var(--font-martian), ui-monospace, monospace;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  border-radius: 0;
+}
+
+html {
+  background: var(--bg);
+  scrollbar-gutter: stable;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font: 400 0.9375rem/1.5 var(--font-body);
+  -webkit-font-smoothing: antialiased;
+}
+
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+a {
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+::selection {
+  background: var(--accent);
+  color: var(--bg);
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.summary button,
+.ledger-header button,
+.empty button,
+.load-more {
+  min-height: 2.75rem;
+  padding: 0 1.4rem;
+  background: none;
+  border: 1.5px solid var(--text);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.summary button:hover,
+.ledger-header button:hover,
+.empty button:hover,
+.load-more:hover {
+  background: var(--text);
+  color: var(--bg);
+}
+
+main {
+  position: relative;
+  padding: 0 var(--gutter);
+  background: var(--bg);
+}
+
+footer {
+  padding: 2.5rem var(--gutter) 2rem;
+  font-size: 0.875rem;
+  color: var(--muted);
+}

@@ -1,0 +1,369 @@
+.hero {
+  position: relative;
+  isolation: isolate;
+  min-height: 20rem;
+  padding: 0 var(--gutter) 2.75rem;
+  overflow: hidden;
+  background: #17151e;
+  border-bottom: 1px solid var(--border);
+}
+
+.backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+}
+
+.backdrop svg {
+  position: absolute;
+  fill: var(--violet);
+}
+
+.backdrop path {
+  fill: none;
+  stroke: var(--accent);
+  stroke-opacity: 0.7;
+  vector-effect: non-scaling-stroke;
+}
+
+.backdrop[data-name="crystal"] svg {
+  top: 4.5rem;
+  right: 6%;
+  height: calc(100% - 6rem);
+  max-height: 22rem;
+}
+
+.backdrop[data-name="crystal"] svg:last-child {
+  top: 48%;
+  right: auto;
+  left: 7%;
+  height: 40%;
+  opacity: 0.45;
+}
+
+.backdrop[data-name="blocks"] svg {
+  bottom: 0;
+  left: 0;
+  height: calc(100% - 4rem);
+}
+
+.backdrop[data-name="blocks"] svg:last-child {
+  right: 0;
+  left: auto;
+  scale: -1 1;
+}
+
+.summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  padding-top: 0.5rem;
+  text-align: center;
+}
+
+.block-caption {
+  margin-bottom: 0.15rem;
+  font-size: 0.875rem;
+  color: var(--soft);
+}
+
+.block-prefix {
+  font-weight: 300;
+}
+
+.block-number {
+  font-size: clamp(1.625rem, 1rem + 2.8vw, 2.875rem);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: 0.04em;
+  font-variant-numeric: tabular-nums;
+}
+
+.moved {
+  margin-top: 0.35rem;
+  font-size: clamp(1.0625rem, 0.9rem + 0.8vw, 1.5rem);
+  font-weight: 300;
+  letter-spacing: 0.1em;
+  font-variant-numeric: tabular-nums;
+}
+
+.block-stats {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.1rem 1.5rem;
+  margin-top: 0.35rem;
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--soft);
+}
+
+.summary button {
+  margin-top: 1.25rem;
+}
+
+.loading {
+  padding-top: 5rem;
+}
+
+.chain {
+  margin-top: 1rem;
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+}
+
+.chain h2 {
+  flex: none;
+  font-size: 0.875rem;
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.chain-scroll {
+  flex: 1;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.chain ol {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(8.25rem, 1fr));
+  padding: 0;
+  list-style: none;
+}
+
+.chain li {
+  position: relative;
+}
+
+.chain li::before {
+  content: "";
+  position: absolute;
+  top: 1.05rem;
+  right: 0;
+  left: 0;
+  height: 1px;
+  background: var(--accent);
+  opacity: 0.5;
+}
+
+.chain li:last-child::before {
+  background: linear-gradient(90deg, var(--accent) 60%, transparent);
+}
+
+.chain button {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto auto;
+  align-items: center;
+  width: 100%;
+  padding: 0.4rem 0;
+  background: none;
+  border: 0;
+  justify-content: start;
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+}
+
+.chain b {
+  padding: 0 0.5rem;
+  background: var(--bg);
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.chain .age {
+  grid-column: 2;
+  padding-left: 0.5rem;
+  font-size: 0.75rem;
+  line-height: 1.25;
+  color: var(--muted);
+}
+
+.node {
+  width: 0.75rem;
+  height: 0.75rem;
+  background: var(--bg);
+  border: 2px solid var(--accent);
+}
+
+.chain button:hover .node {
+  background: var(--accent);
+}
+
+.chain button:focus-visible {
+  outline-offset: -2px;
+}
+
+.chain button[aria-pressed="true"] .node {
+  background: var(--text);
+  border-color: var(--text);
+}
+
+.chain button[aria-pressed="true"] b {
+  background: var(--text);
+  color: var(--bg);
+}
+
+.hero.compact {
+  min-height: 15rem;
+  padding-bottom: 2.75rem;
+}
+
+.page-title {
+  font-size: clamp(1.625rem, 1.3rem + 1.4vw, 2.375rem);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: 0.02em;
+  overflow-wrap: anywhere;
+}
+
+.lookup {
+  display: flex;
+  width: min(100%, 38rem);
+  margin-top: 1.25rem;
+}
+
+.lookup.narrow {
+  width: min(100%, 25rem);
+}
+
+.lookup input {
+  flex: 1;
+  min-width: 0;
+  height: 2.75rem;
+  padding: 0 0.9rem;
+  background: var(--bg);
+  border: 1.5px solid var(--text);
+  border-right: 0;
+  font-size: 1rem;
+}
+
+.lookup input::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+
+.summary .lookup button {
+  flex: none;
+  margin: 0;
+  background: var(--text);
+  color: var(--bg);
+}
+
+.summary .lookup button:hover {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.lookup-hint {
+  margin-top: 0.6rem;
+  font-size: 0.875rem;
+  color: var(--soft);
+}
+
+.lookup-hint[role="alert"] {
+  font-weight: 600;
+  color: var(--text);
+}
+
+.fiat {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 1.25rem;
+  margin-top: 0.35rem;
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--soft);
+}
+
+.fiat strong {
+  font-weight: 600;
+  color: var(--text);
+}
+
+.watching {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+  margin-top: 1.25rem;
+}
+
+.notice-page {
+  min-height: 100dvh;
+}
+
+.notice-page .summary {
+  padding-top: 14vh;
+}
+
+.notice-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+  margin-top: 1.5rem;
+}
+
+.notice-actions :is(a, button) {
+  display: grid;
+  place-items: center;
+  min-height: 2.75rem;
+  margin: 0;
+  padding: 0 1.4rem;
+  border: 1.5px solid var(--text);
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.notice-actions a {
+  background: var(--text);
+  color: var(--bg);
+}
+
+.notice-actions a:hover {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+@media (max-width: 62rem) {
+  .chain {
+    display: block;
+  }
+
+  .backdrop {
+    opacity: 0.35;
+  }
+
+  .backdrop[data-name="crystal"] svg {
+    right: -5.5rem;
+  }
+
+  .backdrop[data-name="crystal"] svg:last-child {
+    left: -2.5rem;
+  }
+
+  .backdrop[data-name="blocks"] svg {
+    height: 60%;
+  }
+}
+
+@media (max-width: 40rem) {
+  .hero {
+    padding-bottom: 2.25rem;
+  }
+
+  .summary {
+    padding-top: 0.75rem;
+  }
+
+  .loading {
+    padding-top: 5rem;
+  }
+}
