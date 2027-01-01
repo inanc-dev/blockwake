@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { addKeys, transfersOf, type Balances, type Coin } from "@/lib/coins";
+import { fetchJson } from "@/lib/fetch-json";
 import type { BalanceResponse, Block, HistoryEntry, HistoryResponse } from "@/lib/types";
 import { useFeed } from "./FeedProvider";
 
@@ -10,12 +11,6 @@ const MIN_SPIN = 600;
 const WIDE = "&size=1000";
 
 type List = { coin: Coin; oldestFirst: boolean; entries: HistoryEntry[] };
-
-async function fetchJson<T>(path: string, signal?: AbortSignal) {
-  const response = await fetch(path, { signal });
-  if (!response.ok) throw new Error(`HTTP ${response.status}`);
-  return (await response.json()) as T;
-}
 
 function merge(before: HistoryEntry[], after: HistoryEntry[]) {
   const seen = new Set(before.map((tx) => tx.key));

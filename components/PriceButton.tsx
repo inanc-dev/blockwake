@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { createPortal } from "react-dom";
 import { priceChange, resample } from "@/lib/chart";
 import { SYMBOLS } from "@/lib/coins";
@@ -8,7 +8,7 @@ import { formats, translations, type Language } from "@/lib/i18n";
 import type { ChartCoin } from "@/lib/types";
 import { Dialog } from "./Dialog";
 import { useFeed } from "./FeedProvider";
-import { AnimatedNumber, useFadeOut, useMorph } from "./motion";
+import { AnimatedNumber, useMorph, useReplaced } from "./motion";
 import { PriceChart } from "./PriceChart";
 import { usePriceHistory } from "./usePriceHistory";
 
@@ -19,8 +19,9 @@ export function PriceButton({ coin, language }: { coin: ChartCoin; language: Lan
   const { usdShort, percent } = formats[language];
   const { prices } = useFeed();
   const [open, setOpen] = useState(false);
-  const textRef = useRef<HTMLSpanElement>(null);
-  const shownCoin = useFadeOut(coin, textRef);
+  const { ref, shown: shownCoin, replaced } = useReplaced<ChartCoin, HTMLSpanElement>(coin);
+  // after a page change the price is already known and must not fade in again
+  const [late] = useState(prices[coin] === undefined);
   const { loaded } = usePriceHistory(coin, "day");
 
   // the line keeps showing the previous coin until the new history has arrived
@@ -35,10 +36,11 @@ export function PriceButton({ coin, language }: { coin: ChartCoin; language: Lan
       <button
         type="button"
         className="price-button"
+        data-fresh={late || replaced}
         title={t.priceChart}
         onClick={() => setOpen(true)}
       >
-        <span key={shownCoin} ref={textRef} className="price-text">
+        <span key={shownCoin} ref={ref} className="price-text">
           <span className="price-label">{SYMBOLS[shownCoin]}</span>
           <strong>
             <AnimatedNumber value={price} format={usdShort} />

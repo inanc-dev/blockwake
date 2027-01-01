@@ -59,6 +59,9 @@ export function netGains(transfers: Transfer[]) {
   return [...changes.values()].filter((change) => change > 0);
 }
 
+export const movedIn = (block: Block, coin: Coin) =>
+  netGains(transfersOf(block, coin)).reduce((sum, gain) => sum + gain, 0);
+
 export function isDust(amount: number, coin: Coin, prices: Prices) {
   const price = prices[coin];
   return price !== undefined && amount * price < 1;

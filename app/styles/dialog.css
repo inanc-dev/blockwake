@@ -9,18 +9,35 @@
 }
 
 .toasts a {
-  display: grid;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
   padding: 0.85rem 1rem;
-  background: var(--text);
-  border-left: 6px solid var(--accent);
-  color: var(--bg);
+  background: var(--surface);
+  border: 1px solid var(--accent);
+  box-shadow: 0 0.75rem 2.5rem rgb(0 0 0 / 0.6);
   text-decoration: none;
   overflow-wrap: anywhere;
+  transition: background-color 200ms ease;
   animation: toast-in 400ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
-.toasts a:hover span {
-  text-decoration: underline;
+.toasts a:hover {
+  background: var(--line);
+}
+
+.toasts .stone {
+  width: 2.25rem;
+  height: 2.75rem;
+}
+
+.toasts div {
+  display: grid;
+}
+
+.toasts span {
+  font-size: 0.875rem;
+  color: var(--soft);
 }
 
 @keyframes toast-in {
@@ -59,6 +76,10 @@
 }
 
 .tx-amount {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 0.75rem;
   font-size: 1.75rem;
   font-weight: 700;
   line-height: 1.25;
@@ -87,10 +108,12 @@
   border: 0;
   text-align: left;
   text-decoration: underline;
+  text-decoration-color: var(--border);
   overflow-wrap: anywhere;
   font-size: 0.875rem;
   font-stretch: 75%;
   text-underline-offset: 0.3em;
+  transition: color 200ms ease;
 }
 
 .tx-details button.mono:hover {
@@ -107,9 +130,9 @@
   font-stretch: inherit;
 }
 
+.tx-details .tx-amount small,
 .tx-amount small {
-  display: inline-block;
-  margin-left: 0.4rem;
+  margin: 0;
   font-size: 0.9375rem;
   font-weight: 400;
   color: var(--muted);
@@ -215,43 +238,43 @@ html:has(.dialog[open]) {
 
 .tx-pending {
   align-content: center;
-  min-height: 19rem;
+  min-height: 24rem;
 }
 
 .money-flow {
   display: grid;
-  padding: 0;
+  gap: 1.1rem;
+  padding: 0.25rem 0;
   list-style: none;
 }
 
 .money-flow li {
   position: relative;
   display: grid;
-  gap: 0.15rem;
-  padding: 0 0 1.4rem 2rem;
+  grid-template-columns: 2.5rem minmax(0, 1fr);
+  align-items: center;
+  gap: 0 1rem;
+  min-height: 3rem;
 }
 
-.money-flow li:last-child {
-  padding-bottom: 0;
+.money-flow .stone {
+  grid-row: 1 / span 2;
+  width: 2.5rem;
+  height: 3rem;
 }
 
 .money-flow .node {
-  position: absolute;
-  top: 0.3rem;
-  left: 0;
-}
-
-.money-flow li:last-child .node {
-  background: var(--accent);
+  grid-row: 1 / span 2;
+  justify-self: center;
 }
 
 .money-flow li:first-child::before {
   content: "";
   position: absolute;
-  top: 1.05rem;
-  bottom: -0.3rem;
-  left: calc(0.375rem - 1px);
-  width: 2px;
+  top: calc(100% - 0.1rem);
+  left: calc(1.25rem - 0.5px);
+  width: 1px;
+  height: 1.3rem;
   background: var(--accent);
   transform-origin: top;
   animation: flow-down 500ms 120ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
@@ -259,11 +282,6 @@ html:has(.dialog[open]) {
 
 .money-flow[data-flow="failed"] li:first-child::before {
   background: repeating-linear-gradient(var(--muted) 0 4px, transparent 4px 8px);
-}
-
-.money-flow[data-flow="failed"] li:last-child .node {
-  background: none;
-  border-color: var(--muted);
 }
 
 @keyframes flow-down {
@@ -295,19 +313,25 @@ html:has(.dialog[open]) {
   font-weight: 700;
 }
 
-.money-flow button .label {
-  display: inline-block;
-}
-
 .card-header {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: start;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
   gap: 0.5rem 1.25rem;
+}
+
+.card-header .stone {
+  width: 4.25rem;
+  height: 5.25rem;
 }
 
 .card-header .tx-amount {
   font-variant-numeric: tabular-nums;
+}
+
+.card-header .other-balances,
+.card-header .other-balances button {
+  min-height: 1.625rem;
 }
 
 .card-header .copy {
@@ -350,7 +374,7 @@ html:has(.dialog[open]) {
 }
 
 .watch-button svg,
-.card-list svg {
+.card-list li > svg {
   flex: none;
   fill: none;
   stroke: currentColor;
@@ -408,39 +432,20 @@ html:has(.dialog[open]) {
   z-index: 2;
 }
 
-.card-list time {
+.card-time {
   font-size: 0.8125rem;
   font-variant-numeric: tabular-nums;
   color: var(--muted);
 }
 
-.card-list svg {
+.card-list li > svg {
   color: var(--muted);
   transition: translate 200ms ease;
 }
 
-.card-list li:hover svg {
+.card-list li:hover > svg {
   color: var(--text);
   translate: 3px;
-}
-
-.card-skeleton i {
-  display: block;
-  height: 3.5rem;
-  border-bottom: 1px solid var(--line);
-  background: linear-gradient(90deg, transparent, rgb(184 162 255 / 0.12), transparent) 0 0 / 50%
-    100% no-repeat;
-  animation: skeleton 1.3s ease-in-out infinite;
-}
-
-@keyframes skeleton {
-  from {
-    background-position: -100% 0;
-  }
-
-  to {
-    background-position: 200% 0;
-  }
 }
 
 .card-empty {
@@ -477,14 +482,36 @@ html:has(.dialog[open]) {
 }
 
 @media (max-width: 40rem) {
+  .toasts {
+    left: 1rem;
+    width: auto;
+  }
+
   .card-list li {
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 0.2rem 0.75rem;
-    padding: 0.65rem 0;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    gap: 0 0.75rem;
+    min-height: 0;
+    padding: 0.6rem 0 0.4rem;
+  }
+
+  .card-list .amount {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 0.6rem;
   }
 
   .card-header {
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .card-header .stone {
+    width: 3.25rem;
+    height: 4rem;
+  }
+
+  .watch-button {
+    grid-column: 1 / -1;
   }
 
   .card-header .copy {
@@ -499,19 +526,15 @@ html:has(.dialog[open]) {
   }
 
   .card-party {
-    grid-area: 2 / 1;
+    grid-area: 2 / 1 / auto / span 2;
   }
 
-  .card-list time {
-    grid-area: 3 / 1;
+  .card-time {
+    grid-area: 1 / 2;
   }
 
-  .card-list svg {
-    grid-area: 1 / 2 / span 3;
-  }
-
-  .card-skeleton i {
-    height: 7rem;
+  .card-list li > svg {
+    grid-area: 1 / 3 / span 2;
   }
 }
 
@@ -529,8 +552,7 @@ html:has(.dialog[open]) {
     animation: none;
   }
 
-  .card-list li,
-  .card-skeleton i {
+  .card-list li {
     animation: none;
   }
 }
@@ -550,9 +572,8 @@ html:has(.dialog[open]) {
   border-bottom: 1px solid var(--line);
 }
 
-.token-transfers li > div {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-  min-width: 0;
+.token-transfers .flow {
+  flex: none;
+  grid-template-columns: auto 2.5rem auto;
+  gap: 0.75rem;
 }

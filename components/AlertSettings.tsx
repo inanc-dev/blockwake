@@ -15,7 +15,12 @@ export function AlertSettings({ language }: { language: Language }) {
   const [permission, setPermission] = useState<NotificationPermission | "unsupported">("default");
   const [testResult, setTestResult] = useState<"sent" | "failed" | null>(null);
   const readPermission = () =>
-    setPermission("Notification" in window ? Notification.permission : "unsupported");
+    setPermission(
+      // Android has the API, but lets only installed apps use it
+      "Notification" in window && !navigator.userAgent.includes("Android")
+        ? Notification.permission
+        : "unsupported",
+    );
   useEffect(readPermission, []);
 
   const blocked = permission === "denied" || permission === "unsupported";

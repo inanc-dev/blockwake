@@ -18,7 +18,7 @@ const RANGES: PriceRange[] = ["day", "week", "month", "year"];
 const LINE_POINTS = 160;
 const BARS = 56;
 const TOP = 12;
-const BOTTOM = 78;
+const BOTTOM = 74;
 const TIME_LABELS = [0, 0.25, 0.5, 0.75, 1];
 
 type Props = { coin: ChartCoin; price: number; language: Language };
@@ -163,7 +163,7 @@ export function PriceChart({ coin, price, language }: Props) {
                     <stop offset="0" stopOpacity="0.5" />
                     <stop offset="1" stopOpacity="0" />
                   </linearGradient>
-                  <polygon points={`0,82 ${outline} 100,82`} fill={`url(#price-${side})`} />
+                  <polygon points={`0,80 ${outline} 100,80`} fill={`url(#price-${side})`} />
                   <polyline points={outline} />
                 </svg>
               ))}

@@ -1,7 +1,6 @@
 "use client";
 
-import Link from "next/link";
-import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   activeCount,
   applyFilter,
@@ -9,27 +8,29 @@ import {
   needsScan,
   type HistoryFilter,
 } from "@/lib/history-filter";
-import { inEth, SYMBOLS, type Coin } from "@/lib/coins";
+import { SYMBOLS, type Coin } from "@/lib/coins";
 import { formats, translations, type Language } from "@/lib/i18n";
-import { addressPath } from "@/lib/paths";
-import { rowSize } from "@/lib/size";
 import { stone } from "@/lib/solids";
-import { AddressName } from "./AddressName";
+import { groupByDay } from "@/lib/transfer-groups";
+import type { HistoryEntry } from "@/lib/types";
 import { AddressTitle } from "./AddressTitle";
 import { Age } from "./Age";
 import { AlertSettings } from "./AlertSettings";
-import { Amount } from "./Amount";
 import { Backdrop } from "./Backdrop";
 import { useCoin } from "./CoinProvider";
 import { CoinSwitch } from "./CoinSwitch";
 import { CopyButton } from "./CopyButton";
-import { Details, RowButton, useDetails } from "./Details";
+import { DayHeading } from "./DayHeading";
+import { Details, useDetails } from "./Details";
+import { EmptyState } from "./EmptyState";
 import { useFeed } from "./FeedProvider";
 import { FilterChips, FilterPanel } from "./FilterPanel";
 import { Footer } from "./Footer";
+import { HistoryRow } from "./HistoryRow";
 import { AnimatedNumber, useFlowingList } from "./motion";
 import { OtherBalances } from "./OtherBalances";
 import { PageTransition } from "./PageTransition";
+import { Skeleton } from "./Skeleton";
 import { TopBar } from "./TopBar";
 import { useFilter } from "./useFilter";
 import { useHistory } from "./useHistory";
@@ -42,7 +43,7 @@ type Props = { address: string; requestedCoin: Coin | null; language: Language }
 
 export function AddressHistory({ address, requestedCoin, language }: Props) {
   const t = translations[language];
-  const { amount, date, usd, integer } = formats[language];
+  const { amount, date, time, longDay, usdExact, integer } = formats[language];
   const { prices } = useFeed();
   const [coin, setCoin] = useCoin();
   const { watchlist, ready, watch, unwatch } = useWatchlist();
@@ -95,6 +96,19 @@ export function AddressHistory({ address, requestedCoin, language }: Props) {
     if (hasMore && visible.length < limit + PAGE_SIZE) history.loadMore();
   };
 
+  const shown = visible.slice(0, limit);
+  const row = (entry: HistoryEntry, format: Intl.DateTimeFormat) => (
+    <HistoryRow
+      key={entry.key}
+      address={address}
+      entry={entry}
+      coin={listedCoin}
+      formatTime={(timestamp) => format.format(timestamp * 1000)}
+      language={language}
+      open={details.open}
+    />
+  );
+
   return (
     <>
       <PageTransition name="hero" language={language}>
@@ -114,16 +128,18 @@ export function AddressHistory({ address, requestedCoin, language }: Props) {
                   />
                 )}
               </p>
-              {balance !== null && price !== undefined && (
-                <p className="fiat">
-                  <strong>
-                    ≈ <AnimatedNumber value={balance * price} format={usd.format} />
-                  </strong>
-                </p>
-              )}
-              {balances && <OtherBalances balances={balances} language={language} />}
+              <p className="fiat">
+                {balance === null || price === undefined ? (
+                  "\u00a0"
+                ) : (
+                  <>
+                    ≈ <AnimatedNumber value={balance * price} format={usdExact} />
+                  </>
+                )}
+              </p>
+              <OtherBalances balances={balances} language={language} />
               <CopyButton value={address} label={t.copyAddress} language={language} />
-              {ready && (
+              {ready ? (
                 <WatchTransition>
                   {watched ? (
                     <div className="watching">
@@ -131,7 +147,10 @@ export function AddressHistory({ address, requestedCoin, language }: Props) {
                       <button
                         type="button"
                         className="unwatch"
-                        onClick={() => animateWatch(() => unwatch(address))}
+                        onClick={() => {
+                          setName(watched.name);
+                          animateWatch(() => unwatch(address));
+                        }}
                       >
                         {t.stopWatching}
                       </button>
@@ -157,6 +176,8 @@ export function AddressHistory({ address, requestedCoin, language }: Props) {
                     </form>
                   )}
                 </WatchTransition>
+              ) : (
+                <div className="watching" />
               )}
             </div>
           </PageTransition>
@@ -229,86 +250,56 @@ export function AddressHistory({ address, requestedCoin, language }: Props) {
               {visible.length > 0 && (
                 <ol
                   key={filterKey}
-                  className="rows history"
+                  className="rows"
                   data-changing={changing && status !== "error"}
+                  data-dated={filter.amountOrder !== null}
                   ref={listRef}
                 >
-                  {visible.slice(0, limit).map((tx) => (
-                    <li
-                      key={tx.key}
-                      data-key={tx.key}
-                      {...rowSize(tx.failed ? 0 : inEth(tx.amount, listedCoin, prices))}
-                    >
-                      <Amount
-                        value={tx.amount}
-                        coin={listedCoin}
-                        language={language}
-                        direction={tx.direction}
-                        failed={tx.failed}
-                      />
-                      <div className="parties">
-                        <span>{t.directions[tx.direction]}</span>
-                        {tx.counterparty && (
-                          <Link
-                            className="address"
-                            href={addressPath(language, tx.counterparty.toLowerCase())}
-                            transitionTypes={["forward"]}
-                          >
-                            <AddressName address={tx.counterparty} />
-                          </Link>
-                        )}
-                        <span className="method">
-                          {tx.failed && <b>{t.failed}</b>}{" "}
-                          {tx.createsContract ? t.newContract : tx.method}
-                        </span>
-                      </div>
-                      <p className="row-meta">
-                        {tx.timestamp === null ? (
-                          t.pending
-                        ) : (
-                          <time dateTime={new Date(tx.timestamp * 1000).toISOString()}>
-                            {date.format(tx.timestamp * 1000)}
-                          </time>
-                        )}
-                      </p>
-                      <CopyButton value={tx.hash} label={t.copyHash} language={language}>
-                        {t.hash}
-                      </CopyButton>
-                      <RowButton language={language} open={() => details.open(tx.hash)} />
-                    </li>
-                  ))}
+                  {filter.amountOrder
+                    ? shown.map((entry) => row(entry, date))
+                    : groupByDay(shown, (timestamp) => longDay.format(timestamp * 1000)).map(
+                        ({ day, entries }) => (
+                          <Fragment key={day}>
+                            <DayHeading day={day} language={language} />
+                            {entries.map((entry) => row(entry, time))}
+                          </Fragment>
+                        ),
+                      )}
                 </ol>
               )}
 
               {status === "error" ? (
-                <div className="empty" role="alert">
+                <EmptyState alert>
                   <p>{t.historyError}</p>
                   <button type="button" onClick={history.loadMore}>
                     {t.tryAgain}
                   </button>
-                </div>
+                </EmptyState>
               ) : visible.length > limit ? (
                 <button
                   type="button"
                   className="load-more"
                   onClick={active ? () => setLimit(limit + PAGE_SIZE) : showOlder}
                 >
-                  {active ? t.showMore(Math.min(PAGE_SIZE, visible.length - limit)) : moreLabel}
+                  {active
+                    ? t.showMore(Math.min(PAGE_SIZE, visible.length - limit), listedCoin !== "eth")
+                    : moreLabel}
                 </button>
               ) : status === "loading" && visible.length > 0 && hasMore ? (
                 <button type="button" className="load-more" aria-busy="true" disabled>
                   {t.loadingHistory}
                 </button>
               ) : status === "loading" ? (
-                <p className="empty" role="status">
-                  {t.loadingHistory}
-                </p>
+                <div role="status">
+                  <span className="sr-only">{t.loadingHistory}</span>
+                  <Skeleton rows={8} />
+                </div>
               ) : (
                 <>
                   {visible.length === 0 && (
-                    <p className="empty">
-                      {active ? t.noMatches : t.noHistory(SYMBOLS[listedCoin])}
-                    </p>
+                    <EmptyState>
+                      <p>{active ? t.noMatches : t.noHistory(SYMBOLS[listedCoin])}</p>
+                    </EmptyState>
                   )}
                   {hasMore && (
                     <button type="button" className="load-more" onClick={showOlder}>

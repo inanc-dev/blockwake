@@ -4,11 +4,11 @@ import { useEffect, useRef, useState } from "react";
 import { FIRST_BLOCK } from "@/lib/search";
 import type { Block } from "@/lib/types";
 
+export type LookupStatus = "idle" | "loading" | "tooEarly" | "missing" | "error";
+
 export function useBlockLookup(onFound: (number: number) => void) {
   const [block, setBlock] = useState<Block | null>(null);
-  const [status, setStatus] = useState<"idle" | "loading" | "tooEarly" | "missing" | "error">(
-    "idle",
-  );
+  const [status, setStatus] = useState<LookupStatus>("idle");
   const request = useRef<AbortController | null>(null);
 
   useEffect(() => () => request.current?.abort(), []);

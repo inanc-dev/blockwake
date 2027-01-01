@@ -2,13 +2,14 @@
 
 import {
   addTransitionType,
+  Fragment,
   startTransition,
   useDeferredValue,
   useMemo,
   useRef,
   useState,
 } from "react";
-import { inEth, netGains, SYMBOLS, transfersOf, type Coin } from "@/lib/coins";
+import { SYMBOLS, type Coin, type Transfer } from "@/lib/coins";
 import {
   activeCount,
   amountMatches,
@@ -19,39 +20,49 @@ import {
 import { formats, translations, type Language } from "@/lib/i18n";
 import { findLabel } from "@/lib/labels";
 import { FIRST_BLOCK, parseSearch } from "@/lib/search";
-import { rowSize } from "@/lib/size";
 import { SOLIDS } from "@/lib/solids";
+import { firstRows, groupByBlock } from "@/lib/transfer-groups";
 import type { Block } from "@/lib/types";
-import { AddressName } from "./AddressName";
-import { Age } from "./Age";
-import { Amount } from "./Amount";
 import { Backdrop } from "./Backdrop";
+import { BlockHeading } from "./BlockHeading";
 import { BlockStrip } from "./BlockStrip";
+import { BlockSummary } from "./BlockSummary";
 import { useCoin } from "./CoinProvider";
 import { CoinSwitch } from "./CoinSwitch";
-import { CopyButton } from "./CopyButton";
-import { Details, RowButton, useDetails } from "./Details";
+import { Details, useDetails } from "./Details";
+import { EmptyState } from "./EmptyState";
 import { useFeed } from "./FeedProvider";
 import { FilterChips, FilterPanel } from "./FilterPanel";
 import { Footer } from "./Footer";
-import { AnimatedNumber, useFadeOut, useFlowingList } from "./motion";
+import { useFadeOut, useFlowingList } from "./motion";
 import { PageTransition } from "./PageTransition";
+import { SearchField } from "./SearchField";
+import { Skeleton } from "./Skeleton";
 import { TopBar } from "./TopBar";
+import { TransferRow } from "./TransferRow";
 import { useBlockLookup } from "./useBlockLookup";
 import { useFilter } from "./useFilter";
+import { useSettled } from "./useSettled";
 
 const FIRST_ROWS = 15;
 const MORE_ROWS = 30;
+const ROWS_PER_BLOCK = 5;
 
 const addressMatches = (address: string | null, query: string) =>
   address !== null &&
   (address.includes(query) || findLabel(address)?.toLowerCase().includes(query) === true);
 
+const transferMatches = (transfer: Transfer, query: string) =>
+  !query ||
+  transfer.hash.includes(query) ||
+  addressMatches(transfer.from, query) ||
+  addressMatches(transfer.to, query);
+
 export function LiveFeed({ language }: { language: Language }) {
   const t = translations[language];
-  const { integer, shortAmount, rowAmount, fee, time, date, usdShort } = formats[language];
+  const { integer, time } = formats[language];
 
-  const { blocks, prices } = useFeed();
+  const { blocks } = useFeed();
   const [coin, setCoin] = useCoin();
   const [filter, setFilter] = useFilter(language);
   const [search, setSearch] = useState("");
@@ -59,6 +70,7 @@ export function LiveFeed({ language }: { language: Language }) {
   const [frozen, setFrozen] = useState<Block[] | null>(null);
   const [limit, setLimit] = useState(FIRST_ROWS);
   const details = useDetails();
+  const ledgerRef = useRef<HTMLElement>(null);
   const listRef = useRef<HTMLOListElement>(null);
   const listedNumber = useFadeOut(selectedNumber, listRef);
   const listedCoin = useFadeOut(coin, listRef);
@@ -86,30 +98,37 @@ export function LiveFeed({ language }: { language: Language }) {
     useDeferredValue(details.opened || typed.block !== null ? "" : search),
   ).text;
 
-  const shownBlocks = useMemo(() => (listed ? [listed] : list), [listed, list]);
+  const steady = useSettled(list, ledgerRef);
+  const shownBlocks = useMemo(() => (listed ? [listed] : steady), [listed, steady]);
+  const groups = useMemo(() => {
+    const range = parseRange(filter, language);
+    return groupByBlock(
+      shownBlocks,
+      listedCoin,
+      (transfer) => amountMatches(transfer.amount, range) && transferMatches(transfer, query),
+    );
+  }, [shownBlocks, listedCoin, filter, query, language]);
   const amounts = useMemo(
-    () => shownBlocks.flatMap((b) => transfersOf(b, listedCoin).map((tx) => tx.amount)),
+    () =>
+      groupByBlock(shownBlocks, listedCoin, () => true).flatMap(({ transfers }) =>
+        transfers.map(({ amount }) => amount),
+      ),
     [shownBlocks, listedCoin],
   );
+
+  const narrowed = Boolean(query || filter.min || filter.max);
+  const ungrouped = Boolean(listed || filter.amountOrder);
+  const count = groups.reduce((sum, group) => sum + group.count, 0);
   const rows = useMemo(() => {
-    const range = parseRange(filter, language);
-    const matching = shownBlocks.flatMap((b) =>
-      transfersOf(b, listedCoin)
-        .filter(
-          (tx) =>
-            amountMatches(tx.amount, range) &&
-            (!query ||
-              tx.hash.includes(query) ||
-              addressMatches(tx.from, query) ||
-              addressMatches(tx.to, query)),
-        )
-        .sort((x, y) => y.amount - x.amount)
-        .map((tx) => ({ tx, block: b })),
+    if (!ungrouped) return [];
+    const all = groups.flatMap(({ block, transfers }) =>
+      transfers.map((transfer) => ({ transfer, block })),
     );
-    if (!filter.amountOrder) return matching;
-    const direction = filter.amountOrder === "desc" ? 1 : -1;
-    return matching.sort((x, y) => direction * (y.tx.amount - x.tx.amount));
-  }, [shownBlocks, listedCoin, filter, query, language]);
+    if (!filter.amountOrder) return all;
+    const order = filter.amountOrder === "desc" ? 1 : -1;
+    return all.sort((a, b) => order * (b.transfer.amount - a.transfer.amount));
+  }, [groups, ungrouped, filter.amountOrder]);
+  const { shown, hasMore } = firstRows(groups, narrowed ? Infinity : ROWS_PER_BLOCK, limit);
 
   useFlowingList(
     listRef,
@@ -123,8 +142,8 @@ export function LiveFeed({ language }: { language: Language }) {
     setLimit(FIRST_ROWS);
   };
   const onDialogClosed = () => {
-    const { address: fullAddress, hash } = parseSearch(search);
-    if (fullAddress || hash) setSearch("");
+    const { address, hash } = parseSearch(search);
+    if (address || hash) setSearch("");
   };
   const backToLive = () => {
     startTransition(() => {
@@ -138,6 +157,14 @@ export function LiveFeed({ language }: { language: Language }) {
     clearSearch();
     setFilter(DEFAULT_FILTER);
   };
+  const changeSearch = (value: string) => {
+    const { address, hash } = parseSearch(value);
+    const full = address ?? hash;
+    setSearch(value);
+    lookup.cancel();
+    setLimit(FIRST_ROWS);
+    if (full) details.open(full);
+  };
   const openTypedBlock = () => {
     if (typed.block === null || notMined) return;
     if (!list.some((b) => b.number === typed.block)) return void lookup.open(typed.block);
@@ -148,18 +175,29 @@ export function LiveFeed({ language }: { language: Language }) {
     setFilter(f);
     setLimit(FIRST_ROWS);
   };
-
   const changeCoin = (next: Coin) => {
     setCoin(next);
     setLimit(FIRST_ROWS);
   };
 
-  const gains = block ? netGains(transfersOf(block, coin)) : [];
-  const total = gains.reduce((a, b) => a + b, 0);
-  const largest = Math.max(0, ...gains);
-  const price = prices[coin];
   const symbol = SYMBOLS[coin];
-  const summaryAmount = coin === "eth" ? shortAmount.format : rowAmount;
+  const isToken = listedCoin !== "eth";
+  const countText = (isToken ? t.transferCount : t.transactionCount)(count, integer.format(count));
+  const row = (transfer: Transfer, children?: React.ReactNode) => (
+    <TransferRow
+      key={transfer.key}
+      id={transfer.key}
+      hash={transfer.hash}
+      from={transfer.from}
+      to={transfer.to}
+      amount={transfer.amount}
+      coin={listedCoin}
+      language={language}
+      open={details.open}
+    >
+      {children}
+    </TransferRow>
+  );
 
   return (
     <>
@@ -172,43 +210,11 @@ export function LiveFeed({ language }: { language: Language }) {
 
           <PageTransition name="summary" language={language}>
             {block ? (
-              <div className="summary">
-                <p className="block-caption">{selected ? t.yourBlock : t.latestBlock}</p>
-                <p className="block-number">
-                  <span className="block-prefix">{t.block}</span> {integer.format(block.number)}
-                </p>
-                <p className="moved">
-                  <AnimatedNumber
-                    value={total}
-                    format={(n) => t.moved(n > 0 ? summaryAmount(n) : "0", symbol)}
-                  />
-                </p>
-                {price !== undefined && (
-                  <p className="fiat">
-                    <strong>
-                      ≈ <AnimatedNumber value={total * price} format={usdShort} />
-                    </strong>
-                  </p>
-                )}
-                <p className="block-stats">
-                  <span>
-                    {t.transactionCount(
-                      block.transactionCount,
-                      integer.format(block.transactionCount),
-                    )}
-                  </span>
-                  {largest > 0 && <span>{t.largest(summaryAmount(largest), symbol)}</span>}
-                  {block.baseFeeGwei > 0 && <span>{t.baseFee(fee.format(block.baseFeeGwei))}</span>}
-                  <span>
-                    <Age timestamp={block.timestamp} language={language} />
-                  </span>
-                </p>
-                <button type="button" onClick={() => setFrozen(frozen ? null : blocks)}>
-                  {frozen ? t.resume(queued) : t.pause}
-                </button>
-              </div>
+              <BlockSummary block={block} chosen={selected !== null} language={language} />
             ) : (
-              <p className="summary loading">{t.waiting}</p>
+              <p className="summary" role="status">
+                {t.waiting}
+              </p>
             )}
           </PageTransition>
           <CoinSwitch coin={coin} language={language} select={changeCoin} />
@@ -219,60 +225,52 @@ export function LiveFeed({ language }: { language: Language }) {
         <div>
           <main>
             <BlockStrip
-              blocks={list.slice(1)}
+              blocks={list}
+              coin={coin}
               selected={list.includes(selected!) ? selectedNumber : null}
-              select={showBlock}
+              paused={frozen !== null}
+              queued={queued}
               language={language}
+              select={showBlock}
+              togglePause={() => setFrozen(frozen ? null : blocks)}
             />
 
-            <section className="search" aria-label={t.filters}>
-              <div className="field">
-                <label htmlFor="search" className="sr-only">
-                  {t.addressOrHash}
-                </label>
-                <input
-                  id="search"
-                  type="search"
-                  value={search}
-                  onChange={(e) => {
-                    const { address: fullAddress, hash } = parseSearch(e.target.value);
-                    const full = fullAddress ?? hash;
-                    setSearch(e.target.value);
-                    lookup.cancel();
-                    setLimit(FIRST_ROWS);
-                    if (full) details.open(full);
-                  }}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter") openTypedBlock();
-                  }}
-                  placeholder={t.searchPlaceholder}
-                  autoComplete="off"
-                  spellCheck={false}
-                />
-                {typed.block !== null &&
-                  (typed.block >= FIRST_BLOCK || lookupStatus !== "idle") && (
-                    <button
-                      type="button"
-                      className="block-lookup"
-                      data-status={lookupStatus}
-                      disabled={lookupStatus !== "idle" && lookupStatus !== "error"}
-                      aria-live="polite"
-                      onClick={openTypedBlock}
-                    >
-                      {t.blockLookup[lookupStatus]}
-                    </button>
-                  )}
-              </div>
-            </section>
+            <div className="tools">
+              <SearchField
+                value={search}
+                lookup={
+                  typed.block !== null && (typed.block >= FIRST_BLOCK || lookupStatus !== "idle")
+                    ? lookupStatus
+                    : null
+                }
+                language={language}
+                change={changeSearch}
+                openBlock={openTypedBlock}
+              />
+              <FilterPanel
+                filter={filter}
+                onChange={changeFilter}
+                amounts={amounts}
+                result={count}
+                amountOnly
+                symbol={symbol}
+                language={language}
+              />
+            </div>
 
-            <section className="ledger" aria-label={t.transactions}>
+            <section className="ledger" aria-label={t.transactions} ref={ledgerRef}>
               <div className="ledger-header">
-                <h2 key={`${listedCoin}|${listedNumber}`}>
-                  {(listedCoin === "eth" ? t.transactionCount : t.transferCount)(
-                    rows.length,
-                    integer.format(rows.length),
+                <h2 key={`${listedCoin}|${listedNumber}|${narrowed}`}>
+                  {listed || narrowed || filter.amountOrder ? (
+                    <>
+                      {countText} {!listed && <small>{t.inLastBlocks(steady.length)}</small>}
+                    </>
+                  ) : (
+                    <>
+                      {t.largestTransfers}{" "}
+                      {count > 0 && <small>{t.countInLastBlocks(countText, steady.length)}</small>}
+                    </>
                   )}
-                  {!listed && <small> {t.inLastBlocks(list.length)}</small>}
                 </h2>
                 {listed && (
                   <button
@@ -280,7 +278,7 @@ export function LiveFeed({ language }: { language: Language }) {
                     className="block-chip"
                     title={t.allBlocks}
                     aria-label={`${t.block} ${integer.format(listed.number)}. ${t.allBlocks}`}
-                    onClick={() => setSelectedNumber(null)}
+                    onClick={() => showBlock(null)}
                   >
                     {t.block} {integer.format(listed.number)}
                     <svg viewBox="0 0 12 12" width="10" height="10" aria-hidden="true">
@@ -288,15 +286,6 @@ export function LiveFeed({ language }: { language: Language }) {
                     </svg>
                   </button>
                 )}
-                <FilterPanel
-                  filter={filter}
-                  onChange={changeFilter}
-                  amounts={amounts}
-                  result={rows.length}
-                  amountOnly
-                  symbol={symbol}
-                  language={language}
-                />
               </div>
 
               {activeCount(filter) > 0 && (
@@ -310,79 +299,64 @@ export function LiveFeed({ language }: { language: Language }) {
                 </div>
               )}
 
-              {rows.length > 0 ? (
+              {count > 0 ? (
                 <ol key={filter.amountOrder} className="rows" ref={listRef}>
-                  {rows.slice(0, limit).map(({ tx, block: b }) => (
-                    <li
-                      key={tx.key}
-                      data-key={tx.key}
-                      {...rowSize(inEth(tx.amount, listedCoin, prices))}
-                    >
-                      <Amount value={tx.amount} coin={listedCoin} language={language} />
-                      <div className="parties">
-                        <AddressButton
-                          value={tx.from}
-                          name={t.direction.from}
-                          hint={t.openThisAddress}
-                          select={details.open}
-                        />
-                        <span className="arrow" aria-hidden="true">
-                          →
-                        </span>
-                        {tx.to ? (
-                          <AddressButton
-                            value={tx.to}
-                            name={t.direction.to}
-                            hint={t.openThisAddress}
-                            select={details.open}
+                  {ungrouped
+                    ? rows.slice(0, limit).map(({ transfer, block: { number, timestamp } }) =>
+                        row(
+                          transfer,
+                          !listed && (
+                            <>
+                              <span>{integer.format(number)}</span>
+                              <time dateTime={new Date(timestamp * 1000).toISOString()}>
+                                {time.format(timestamp * 1000)}
+                              </time>
+                            </>
+                          ),
+                        ),
+                      )
+                    : shown.map((group) => (
+                        <Fragment key={group.block.number}>
+                          <BlockHeading
+                            group={group}
+                            coin={listedCoin}
+                            language={language}
+                            select={showBlock}
                           />
-                        ) : (
-                          <span className="new-contract">{t.newContract}</span>
-                        )}
-                      </div>
-                      <p className="row-meta">
-                        <span>{integer.format(b.number)}</span>
-                        <time dateTime={new Date(b.timestamp * 1000).toISOString()}>
-                          {(listed && !list.includes(listed) ? date : time).format(
-                            b.timestamp * 1000,
-                          )}
-                        </time>
-                      </p>
-                      <CopyButton value={tx.hash} label={t.copyHash} language={language}>
-                        {t.hash}
-                      </CopyButton>
-                      <RowButton language={language} open={() => details.open(tx.hash)} />
-                    </li>
-                  ))}
+                          {group.transfers.map((transfer) => row(transfer))}
+                        </Fragment>
+                      ))}
                 </ol>
+              ) : list.length > 0 ? (
+                <EmptyState>
+                  <p>
+                    {!listed
+                      ? t.noLiveMatches
+                      : amounts.length
+                        ? t.noMatches
+                        : listed.transactionCount
+                          ? t.noTransfers(SYMBOLS[listedCoin])
+                          : t.emptyBlock}
+                  </p>
+                  {(!listed || amounts.length > 0) && (
+                    <button type="button" onClick={clearFilters}>
+                      {t.clearFilters}
+                    </button>
+                  )}
+                </EmptyState>
               ) : (
-                list.length > 0 && (
-                  <div className="empty">
-                    <p>
-                      {!listed
-                        ? t.noLiveMatches
-                        : amounts.length
-                          ? t.noMatches
-                          : listed.transactionCount
-                            ? t.noTransfers(SYMBOLS[listedCoin])
-                            : t.emptyBlock}
-                    </p>
-                    {(!listed || amounts.length > 0) && (
-                      <button type="button" onClick={clearFilters}>
-                        {t.clearFilters}
-                      </button>
-                    )}
-                  </div>
-                )
+                <Skeleton rows={8} />
               )}
 
-              {rows.length > limit && (
+              {(ungrouped ? count > limit : hasMore) && (
                 <button
                   type="button"
                   className="load-more"
                   onClick={() => setLimit(limit + MORE_ROWS)}
                 >
-                  {t.showMore(Math.min(MORE_ROWS, rows.length - limit))}
+                  {ungrouped || narrowed
+                    ? t.showMore(Math.min(MORE_ROWS, count - limit), isToken)
+                    : t.showEarlierBlocks}
                 </button>
               )}
             </section>
@@ -394,29 +368,5 @@ export function LiveFeed({ language }: { language: Language }) {
 
       <Details details={details} language={language} onClosed={onDialogClosed} />
     </>
-  );
-}
-
-function AddressButton({
-  value,
-  name,
-  hint,
-  select,
-}: {
-  value: string;
-  name: string;
-  hint: string;
-  select: (address: string) => void;
-}) {
-  return (
-    <button
-      type="button"
-      className="address"
-      title={`${name}: ${value}\n${hint}`}
-      aria-label={`${name} ${value}. ${hint}`}
-      onClick={() => select(value)}
-    >
-      <AddressName address={value} />
-    </button>
   );
 }

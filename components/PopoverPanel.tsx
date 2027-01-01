@@ -58,7 +58,7 @@ export function PopoverPanel({ id, name, icon, extra, onOpen, children }: Props)
         <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true">
           {icon}
         </svg>
-        {name}
+        <span>{name}</span>
         {extra}
       </button>
 

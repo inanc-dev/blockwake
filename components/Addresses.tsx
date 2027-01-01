@@ -1,28 +1,25 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useRef, useState } from "react";
-import { inEth } from "@/lib/coins";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { formats, translations, type Language } from "@/lib/i18n";
-import { findLabel, shorten } from "@/lib/labels";
 import { addressPath } from "@/lib/paths";
 import { parseSearch } from "@/lib/search";
-import { rowSize } from "@/lib/size";
 import { stone } from "@/lib/solids";
-import { AddressName } from "./AddressName";
+import { groupByDay } from "@/lib/transfer-groups";
 import { AlertSettings } from "./AlertSettings";
-import { Amount } from "./Amount";
-import { Backdrop, Solid } from "./Backdrop";
-import { useCoin } from "./CoinProvider";
-import { CopyButton } from "./CopyButton";
-import { Details, RowButton, useDetails } from "./Details";
-import { useFeed } from "./FeedProvider";
+import { Backdrop } from "./Backdrop";
+import { DayHeading } from "./DayHeading";
+import { Details, useDetails } from "./Details";
+import { EmptyState } from "./EmptyState";
+import { Examples } from "./Examples";
 import { Footer } from "./Footer";
 import { useFlowingList } from "./motion";
 import { PageTransition } from "./PageTransition";
-import { StopWatching } from "./StopWatching";
 import { TopBar } from "./TopBar";
+import { TransferRow } from "./TransferRow";
+import { useBalances } from "./useBalances";
+import { WatchedRow } from "./WatchedRow";
 import { useWatchlist } from "./WatchlistProvider";
 import { animateWatch, WatchlistItem } from "./WatchTransition";
 
@@ -30,15 +27,13 @@ const SAMPLE = "0x6fe39fdf50abe88f41aaf37c8d16d152e6ee7005";
 
 export function Addresses({ language }: { language: Language }) {
   const t = translations[language];
-  const { date } = formats[language];
+  const { time, longDay } = formats[language];
   const router = useRouter();
   const { watchlist, activity, ready, unwatch, markSeen } = useWatchlist();
-  const { prices } = useFeed();
-  const [, setCoin] = useCoin();
+  const balances = useBalances(watchlist.map((watched) => watched.address));
   const details = useDetails();
   const [input, setInput] = useState("");
   const [invalid, setInvalid] = useState(false);
-  // shows the stone of an address as soon as it has been pasted
   const typed = parseSearch(input).address ?? SAMPLE;
   const gem = useMemo(() => stone(typed), [typed]);
 
@@ -56,21 +51,6 @@ export function Addresses({ language }: { language: Language }) {
     if (content) content.style.minHeight = `${content.offsetHeight}px`;
     animateWatch(() => unwatch(address));
   };
-  const party = (address: string | null) => {
-    if (!address) return <span className="new-contract">{t.newContract}</span>;
-    const name = watchlist.find((w) => w.address === address)?.name;
-    return (
-      <button
-        type="button"
-        className="address"
-        title={address}
-        onClick={() => details.open(address)}
-      >
-        {name ? <span className="label">{name}</span> : <AddressName address={address} />}
-      </button>
-    );
-  };
-
   return (
     <>
       <PageTransition name="hero" language={language}>
@@ -132,35 +112,23 @@ export function Addresses({ language }: { language: Language }) {
                 <ul className="watchlist">
                   {watchlist.map((watched) => (
                     <WatchlistItem key={watched.address}>
-                      <li>
-                        <Link
-                          href={addressPath(language, watched.address)}
-                          transitionTypes={["forward"]}
-                          onClick={() => watched.coin && setCoin(watched.coin)}
-                        >
-                          <Solid drawing={stone(watched.address)} />
-                          <span className="watched">
-                            {(watched.name || findLabel(watched.address)) && (
-                              <b>{watched.name || findLabel(watched.address)}</b>
-                            )}
-                            <span className="mono">{shorten(watched.address)}</span>
-                          </span>
-                        </Link>
-                        <StopWatching
-                          name={
-                            watched.name || findLabel(watched.address) || shorten(watched.address)
-                          }
-                          language={language}
-                          onStop={() => stopWatching(watched.address)}
-                        />
-                      </li>
+                      <WatchedRow
+                        watched={watched}
+                        balances={balances[watched.address]}
+                        latest={activity.find((item) => item.address === watched.address)}
+                        language={language}
+                        onStop={() => stopWatching(watched.address)}
+                      />
                     </WatchlistItem>
                   ))}
                 </ul>
               ) : (
                 ready && (
                   <WatchlistItem>
-                    <p className="empty">{t.emptyWatchlist}</p>
+                    <div className="starter">
+                      <p>{t.emptyWatchlist}</p>
+                      <Examples language={language} />
+                    </div>
                   </WatchlistItem>
                 )
               )}
@@ -174,39 +142,36 @@ export function Addresses({ language }: { language: Language }) {
                   </div>
                   {activity.length > 0 ? (
                     <ol className="rows" ref={listRef}>
-                      {activity.map((item) => (
-                        <li
-                          key={item.address + item.key}
-                          data-key={item.address + item.key}
-                          {...rowSize(inEth(item.amount, item.coin, prices))}
-                        >
-                          <Amount
-                            value={item.amount}
-                            coin={item.coin}
-                            language={language}
-                            direction={item.incoming ? "incoming" : "outgoing"}
-                          />
-                          <div className="parties">
-                            {party(item.incoming ? item.counterparty : item.address)}
-                            <span className="arrow" aria-hidden="true">
-                              →
-                            </span>
-                            {party(item.incoming ? item.address : item.counterparty)}
-                          </div>
-                          <p className="row-meta">
-                            <time dateTime={new Date(item.timestamp * 1000).toISOString()}>
-                              {date.format(item.timestamp * 1000)}
-                            </time>
-                          </p>
-                          <CopyButton value={item.hash} label={t.copyHash} language={language}>
-                            {t.hash}
-                          </CopyButton>
-                          <RowButton language={language} open={() => details.open(item.hash)} />
-                        </li>
-                      ))}
+                      {groupByDay(activity, (timestamp) => longDay.format(timestamp * 1000)).map(
+                        ({ day, entries }) => (
+                          <Fragment key={day}>
+                            <DayHeading day={day} language={language} />
+                            {entries.map((item) => (
+                              <TransferRow
+                                key={item.address + item.key}
+                                id={item.address + item.key}
+                                hash={item.hash}
+                                from={item.incoming ? item.counterparty : item.address}
+                                to={item.incoming ? item.address : item.counterparty}
+                                amount={item.amount}
+                                coin={item.coin}
+                                direction={item.incoming ? "incoming" : "outgoing"}
+                                language={language}
+                                open={details.open}
+                              >
+                                <time dateTime={new Date(item.timestamp * 1000).toISOString()}>
+                                  {time.format(item.timestamp * 1000)}
+                                </time>
+                              </TransferRow>
+                            ))}
+                          </Fragment>
+                        ),
+                      )}
                     </ol>
                   ) : (
-                    <p className="empty">{t.noActivity}</p>
+                    <EmptyState>
+                      <p>{t.noActivity}</p>
+                    </EmptyState>
                   )}
                 </section>
               </WatchlistItem>

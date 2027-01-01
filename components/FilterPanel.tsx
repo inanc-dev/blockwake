@@ -68,14 +68,10 @@ export function FilterPanel({
           )}
 
           <section>
-            <h3>{t.amount}</h3>
-            <AmountRange
-              amounts={amounts}
-              symbol={symbol}
-              filter={filter}
-              onChange={patch}
-              language={language}
-            />
+            <h3>
+              {t.amount} <small>{symbol}</small>
+            </h3>
+            <AmountRange amounts={amounts} filter={filter} onChange={patch} language={language} />
           </section>
 
           <section>
@@ -116,7 +112,7 @@ export function FilterPanel({
             <button type="button" onClick={close}>
               {result === null
                 ? t.scanning
-                : t.showResults(result, formats[language].integer.format(result))}
+                : t.showResults(result, formats[language].integer.format(result), symbol !== "ETH")}
             </button>
           </div>
         </>

@@ -230,7 +230,6 @@ export function box(width: number, height: number, length: number, bevel: number
   ];
 }
 
-// two rings of corners joined by triangles, like the cut of a gemstone
 const cut = (lower: Vector[], upper: Vector[]): Surface[] =>
   lower.flatMap((point, i): Surface[] => {
     const next = (i + 1) % lower.length;
@@ -278,6 +277,19 @@ export function stone(address: string): Drawing {
     300 / (Math.max(...ys) - Math.min(...ys)),
   );
   return draw({ surfaces: byDepth(move(turned, (point) => scale(point, size))) });
+}
+
+const TONES = 6;
+
+// the same stone in a few flat colors, light enough to draw dozens of them
+export function miniature(address: string) {
+  const { facets, viewBox } = stone(address);
+  const tones = new Map<number, string>();
+  for (const { points, light, shine } of facets) {
+    const tone = Math.min(TONES - 1, Math.floor((light + shine) / 20));
+    tones.set(tone, `${tones.get(tone) ?? ""}M${points}Z`);
+  }
+  return { tones: [...tones], viewBox };
 }
 
 export const SOLIDS = {

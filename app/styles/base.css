@@ -1,5 +1,6 @@
 :root {
   --bg: #111016;
+  --deep: #0b0a0f;
   --surface: #1b1922;
   --line: #2f2b3a;
   --border: #4d4660;
@@ -23,6 +24,8 @@
 
 html {
   background: var(--bg);
+  color-scheme: dark;
+  scrollbar-color: var(--border) var(--bg);
   scrollbar-gutter: stable;
 }
 
@@ -47,6 +50,10 @@ a {
   color: inherit;
 }
 
+:is(h1, h2, .empty p, .starter p, .lookup-hint) {
+  text-wrap: balance;
+}
+
 :focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 3px;
@@ -66,7 +73,6 @@ a {
 }
 
 .summary button,
-.ledger-header button,
 .empty button,
 .load-more {
   min-height: 2.75rem;
@@ -78,7 +84,6 @@ a {
 }
 
 .summary button:hover,
-.ledger-header button:hover,
 .empty button:hover,
 .load-more:hover {
   background: var(--text);
@@ -87,14 +92,21 @@ a {
 
 main {
   position: relative;
+  /* keeps the footer out of sight while a page loads */
+  min-height: 75dvh;
   padding: 0 var(--gutter);
   background: var(--bg);
 }
 
 footer {
-  padding: 2.5rem var(--gutter) 2rem;
+  padding: 3rem var(--gutter) 2rem;
   font-size: 0.875rem;
   color: var(--muted);
+}
+
+footer > p {
+  max-width: 46rem;
+  text-wrap: pretty;
 }
 
 .credits {

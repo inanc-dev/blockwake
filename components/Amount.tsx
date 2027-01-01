@@ -1,5 +1,5 @@
 import { inEth, isDollar, SYMBOLS, type Coin } from "@/lib/coins";
-import { formats, translations, type Language } from "@/lib/i18n";
+import { formats, isTiny, translations, type Language } from "@/lib/i18n";
 import { WHALE } from "@/lib/size";
 import type { HistoryEntry } from "@/lib/types";
 import { useFeed } from "./FeedProvider";
@@ -17,16 +17,18 @@ type Props = {
 export function Amount({ value, coin = "eth", language, direction, failed = false }: Props) {
   const { prices } = useFeed();
   const { rowAmount, usdShort } = formats[language];
-  const sign = direction && !failed ? SIGN[direction] : "";
+  const sign = direction && !failed && !isTiny(value) ? SIGN[direction] : "";
   const price = prices[coin];
+  const text = value > 0 ? sign + rowAmount(value) : "0";
   return (
-    <div className="amount">
+    <div className="amount" style={{ "--length": text.length } as React.CSSProperties}>
       <p
         className="amount-eth"
         data-incoming={direction === "incoming" && value > 0 && !failed}
         data-failed={failed}
+        data-empty={value === 0}
       >
-        {value > 0 ? sign + rowAmount(value) : "0"} <small>{SYMBOLS[coin]}</small>
+        {text} <small>{SYMBOLS[coin]}</small>
       </p>
       {value > 0 && (
         <p className="amount-fiat">

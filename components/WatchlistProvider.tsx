@@ -11,6 +11,7 @@ import { addressPath } from "@/lib/paths";
 import { playSound, prepareSound, type SoundKind } from "@/lib/sound";
 import { useCoin } from "./CoinProvider";
 import { useFeed } from "./FeedProvider";
+import { Stone } from "./Stone";
 
 const STORAGE_KEY = "blockwake-watchlist";
 const MAX_ACTIVITY = 100;
@@ -19,8 +20,8 @@ const MAX_SEPARATE_NOTIFICATIONS = 3;
 const TOAST_DURATION = 10_000;
 
 // addresses saved before tokens were added have no coin
-type WatchedAddress = { address: string; name: string; addedAt: number; coin?: Coin };
-type Activity = {
+export type WatchedAddress = { address: string; name: string; addedAt: number; coin?: Coin };
+export type Activity = {
   key: string;
   hash: string;
   address: string;
@@ -30,7 +31,14 @@ type Activity = {
   amount: number;
   timestamp: number;
 };
-type Alert = { title: string; body: string; tag: string; path: string; coin?: Coin };
+type Alert = {
+  title: string;
+  body: string;
+  tag: string;
+  path: string;
+  address?: string;
+  coin?: Coin;
+};
 type Store = {
   watchlist: WatchedAddress[];
   activity: Activity[];
@@ -180,6 +188,7 @@ export function WatchlistProvider({
             ),
             tag: item.address + item.key,
             path: `${addressPath(language, item.address)}?coin=${item.coin}`,
+            address: item.address,
             coin: item.coin,
           }));
 
@@ -251,8 +260,11 @@ export function WatchlistProvider({
               setToasts([]);
             }}
           >
-            <b>{toast.title}</b>
-            <span>{toast.body}</span>
+            {toast.address && <Stone address={toast.address} />}
+            <div>
+              <b>{toast.title}</b>
+              <span>{toast.body}</span>
+            </div>
           </Link>
         ))}
       </div>

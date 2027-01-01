@@ -8,11 +8,15 @@ import { findLabel } from "@/lib/labels";
 import { addressPath } from "@/lib/paths";
 import type { HistoryResponse } from "@/lib/types";
 import { AddressName } from "./AddressName";
+import { Age } from "./Age";
 import { Amount } from "./Amount";
 import { useCoin } from "./CoinProvider";
 import { CopyButton } from "./CopyButton";
+import { EmptyState } from "./EmptyState";
 import { useFeed } from "./FeedProvider";
 import { OtherBalances } from "./OtherBalances";
+import { Skeleton } from "./Skeleton";
+import { Stone } from "./Stone";
 import { useWatchlist } from "./WatchlistProvider";
 
 const SHOWN = 5;
@@ -53,6 +57,7 @@ export function AddressCard({ address, language, open, close }: Props) {
   return (
     <div className="address-card">
       <div className="card-header">
+        <Stone address={address} />
         <div>
           {name && <p className="card-name">{name}</p>}
           <p className="tx-amount">
@@ -61,7 +66,7 @@ export function AddressCard({ address, language, open, close }: Props) {
               : "\u00a0"}{" "}
             {balances && price !== undefined && <small>≈ {usdShort(balances[coin] * price)}</small>}
           </p>
-          {balances && <OtherBalances balances={balances} language={language} />}
+          <OtherBalances balances={balances} language={language} />
         </div>
         <button
           type="button"
@@ -100,12 +105,22 @@ export function AddressCard({ address, language, open, close }: Props) {
                       className="address"
                       onClick={() => open(tx.counterparty!.toLowerCase())}
                     >
-                      <AddressName address={tx.counterparty} />
+                      <AddressName
+                        address={tx.counterparty}
+                        side={tx.direction === "outgoing" ? "to" : "from"}
+                        language={language}
+                      />
                     </button>
                   )}
                   {tx.failed && <b>{t.failed}</b>}
                 </div>
-                <time>{tx.timestamp === null ? t.pending : date.format(tx.timestamp * 1000)}</time>
+                {tx.timestamp === null ? (
+                  <span className="card-time">{t.pending}</span>
+                ) : (
+                  <time className="card-time" title={date.format(tx.timestamp * 1000)}>
+                    <Age timestamp={tx.timestamp} language={language} brief />
+                  </time>
+                )}
                 <svg viewBox="0 0 8 12" width="8" height="12" aria-hidden="true">
                   <path d="M1.5 1L6.5 6L1.5 11" />
                 </svg>
@@ -122,18 +137,16 @@ export function AddressCard({ address, language, open, close }: Props) {
           <p className="muted card-empty">{t.noHistory(SYMBOLS[coin])}</p>
         )
       ) : data === "error" ? (
-        <div className="empty" role="alert">
+        <EmptyState alert>
           <p>{t.historyError}</p>
           <button type="button" onClick={() => setAttempt(attempt + 1)}>
             {t.tryAgain}
           </button>
-        </div>
+        </EmptyState>
       ) : (
-        <div className="card-skeleton" role="status">
+        <div role="status">
           <span className="sr-only">{t.loadingHistory}</span>
-          {Array.from({ length: SHOWN }, (_, n) => (
-            <i key={n} />
-          ))}
+          <Skeleton rows={SHOWN} />
         </div>
       )}
 

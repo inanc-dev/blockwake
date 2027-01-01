@@ -86,6 +86,26 @@ export function useFadeOut<T>(value: T, ref: RefObject<HTMLElement | null>) {
   return settled;
 }
 
+// fades the old value out, then says whether the new one should be animated in
+export function useReplaced<T, E extends HTMLElement>(value: T) {
+  const ref = useRef<E>(null);
+  const shown = useFadeOut(value, ref);
+  const [first] = useState(value);
+  const replaced = useRef(false);
+  if (shown !== first) replaced.current = true;
+  return { ref, shown, replaced: replaced.current };
+}
+
+const sendSpark = (row: HTMLElement, delay: number) =>
+  row
+    .querySelector(".wire")
+    ?.animate([{ backgroundPositionX: "-4rem" }, { backgroundPositionX: "calc(100% + 4rem)" }], {
+      duration: 900,
+      delay,
+      easing: "ease-in-out",
+      pseudoElement: "::before",
+    });
+
 export function useFlowingList(ref: RefObject<HTMLOListElement | null>, group: string, scene = "") {
   const previous = useRef<{
     group: string;
@@ -129,6 +149,8 @@ export function useFlowingList(ref: RefObject<HTMLOListElement | null>, group: s
     if (before.group !== group) return;
 
     const known = (row: HTMLElement) => before.positions.has(row.dataset.key ?? "");
+    const moved = (row: HTMLElement) =>
+      before.positions.get(row.dataset.key ?? "") !== row.offsetTop;
     const lastKnown = rows.findLastIndex(known);
     const added = lastKnown < 0 ? [] : rows.slice(lastKnown + 1);
     for (const [n, row] of added.entries()) {
@@ -143,22 +165,28 @@ export function useFlowingList(ref: RefObject<HTMLOListElement | null>, group: s
     }
 
     if (list.getBoundingClientRect().top < 0) return;
+    // new rows wait until the old ones have made room for them
+    let delay = rows.some((row) => known(row) && moved(row)) ? 100 : 0;
     for (const row of rows.slice(0, rows.length - added.length)) {
       if (row.getBoundingClientRect().top > innerHeight * 1.5) break;
       const previousTop = before.positions.get(row.dataset.key ?? "");
       if (previousTop === undefined) {
+        sendSpark(row, delay + 250);
         row.animate(
           [
             { opacity: 0, transform: "translateY(-0.75rem)" },
             { opacity: 1, transform: "none" },
           ],
-          { duration: 600, easing: EASING },
+          { duration: 450, delay, easing: EASING, fill: "backwards" },
         );
         row.animate([{ transform: "scaleX(0)" }, { transform: "none" }], {
           duration: 900,
+          delay,
           easing: EASING,
+          fill: "backwards",
           pseudoElement: "::after",
         });
+        delay += 45;
       } else if (previousTop !== row.offsetTop) {
         row.animate(
           [{ transform: `translateY(${previousTop - row.offsetTop}px)` }, { transform: "none" }],

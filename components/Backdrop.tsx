@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, type CSSProperties } from "react";
 import { SCENE_NAMES, scenePath, type SceneName } from "@/lib/scene-names";
 import type { Drawing } from "@/lib/solids";
-import { useFadeOut } from "./motion";
+import { useReplaced } from "./motion";
 
 export function Solid({ drawing: { facets, viewBox } }: { drawing: Drawing }) {
   return (
@@ -26,19 +26,9 @@ export function Solid({ drawing: { facets, viewBox } }: { drawing: Drawing }) {
   );
 }
 
-// fades the old value out, then says whether the new one should be animated in
-function useReplaced<T>(value: T) {
-  const ref = useRef<HTMLDivElement>(null);
-  const shown = useFadeOut(value, ref);
-  const [first] = useState(value);
-  const replaced = useRef(false);
-  if (shown !== first) replaced.current = true;
-  return { ref, shown, replaced: replaced.current };
-}
-
-export function Backdrop({ scene, solid }: { scene: SceneName; solid: Drawing }) {
-  const back = useReplaced(scene);
-  const front = useReplaced(solid);
+export function Backdrop({ scene, solid }: { scene: SceneName; solid?: Drawing }) {
+  const back = useReplaced<SceneName, HTMLDivElement>(scene);
+  const front = useReplaced<Drawing | undefined, HTMLDivElement>(solid);
 
   useEffect(() => {
     for (const name of SCENE_NAMES) new Image().src = scenePath(name);
@@ -50,7 +40,7 @@ export function Backdrop({ scene, solid }: { scene: SceneName; solid: Drawing })
         <img key={back.shown} src={scenePath(back.shown)} alt="" />
       </div>
       <div ref={front.ref} data-replaced={front.replaced}>
-        <Solid drawing={front.shown} />
+        {front.shown && <Solid drawing={front.shown} />}
       </div>
     </div>
   );

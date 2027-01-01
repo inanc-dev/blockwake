@@ -3,11 +3,14 @@
 import { useEffect, useState } from "react";
 import { isDollar, SYMBOLS } from "@/lib/coins";
 import { formats, translations, type Language } from "@/lib/i18n";
-import { findLabel } from "@/lib/labels";
+import { findLabel, ZERO_ADDRESS } from "@/lib/labels";
 import type { TokenTransfer, TransactionDetail } from "@/lib/types";
-import { AddressName } from "./AddressName";
 import { CopyButton } from "./CopyButton";
+import { EmptyState } from "./EmptyState";
 import { useFeed } from "./FeedProvider";
+import { Flow } from "./Flow";
+import { Skeleton } from "./Skeleton";
+import { Stone } from "./Stone";
 import { useWatchlist } from "./WatchlistProvider";
 
 const SHOWN_TRANSFERS = 6;
@@ -39,28 +42,35 @@ export function TransactionDetails({ hash, language, open, viewing }: Props) {
     return () => controller.abort();
   }, [hash, attempt]);
 
-  if (typeof result === "string") {
+  if (result === "loading") {
     return (
-      <div className="empty tx-pending" role="status">
-        <p>{t.lookupStatus[result]}</p>
-        {result !== "loading" && (
-          <button type="button" onClick={() => setAttempt(attempt + 1)}>
-            {t.tryAgain}
-          </button>
-        )}
+      <div className="tx-pending" role="status">
+        <span className="sr-only">{t.lookupStatus.loading}</span>
+        <Skeleton rows={5} />
       </div>
     );
   }
+  if (typeof result === "string") {
+    return (
+      <EmptyState alert>
+        <p>{t.lookupStatus[result]}</p>
+        <button type="button" onClick={() => setAttempt(attempt + 1)}>
+          {t.tryAgain}
+        </button>
+      </EmptyState>
+    );
+  }
 
-  const party = (title: string, raw: string | null) => {
+  const party = (side: "from" | "to", title: string, raw: string | null) => {
     const address = raw?.toLowerCase();
     const label =
       watchlist.find((w) => w.address === address)?.name ||
       findLabel(address) ||
+      (address === ZERO_ADDRESS && t.zeroAddress[side].name) ||
       (address === viewing && t.thisAddress);
     return (
       <li>
-        <span className="node" aria-hidden="true" />
+        {address ? <Stone address={address} /> : <span className="node" aria-hidden="true" />}
         <p>
           {title}
           {label && <b>{label}</b>}
@@ -78,14 +88,6 @@ export function TransactionDetails({ hash, language, open, viewing }: Props) {
           "—"
         )}
       </li>
-    );
-  };
-  const transferParty = (address: string) => {
-    const name = watchlist.find((w) => w.address === address)?.name;
-    return (
-      <button type="button" className="address" title={address} onClick={() => open(address)}>
-        {name ? <span className="label">{name}</span> : <AddressName address={address} />}
-      </button>
     );
   };
   // a plain token transfer is sent to the contract, not to the recipient
@@ -127,13 +129,7 @@ export function TransactionDetails({ hash, language, open, viewing }: Props) {
                   <p>
                     {rowAmount(transfer.amount)} {SYMBOLS[transfer.coin]} {tokenUsd(transfer)}
                   </p>
-                  <div>
-                    {transferParty(transfer.from)}
-                    <span className="arrow" aria-hidden="true">
-                      →
-                    </span>
-                    {transferParty(transfer.to)}
-                  </div>
+                  <Flow from={transfer.from} to={transfer.to} language={language} open={open} />
                 </li>
               ))}
             </ul>
@@ -147,8 +143,9 @@ export function TransactionDetails({ hash, language, open, viewing }: Props) {
         <dt className="sr-only">{t.moneyFlow}</dt>
         <dd>
           <ol className="money-flow" data-flow={result.status}>
-            {party(t.fromLabel, single ? single.from : result.from)}
+            {party("from", t.fromLabel, single ? single.from : result.from)}
             {party(
+              "to",
               result.createsContract ? t.newContract : t.toLabel,
               single ? single.to : result.to,
             )}

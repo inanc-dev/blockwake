@@ -16,7 +16,14 @@
 .price-text {
   display: inline-flex;
   gap: 0.35rem;
+}
+
+.price-button[data-fresh="true"] .price-text {
   animation: price-in 350ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.price-button[data-fresh="true"] :is(.sparkline svg, [data-up]) {
+  animation: fade-in 350ms ease-out;
 }
 
 @keyframes price-in {
@@ -27,7 +34,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .price-text {
+  .price-button[data-fresh="true"] :is(.price-text, .sparkline svg, [data-up]) {
     animation: none;
   }
 }
@@ -230,7 +237,7 @@
 
 .price-bars {
   position: absolute;
-  inset: 84% 0 0;
+  inset: 86% 0 0;
   display: flex;
   align-items: flex-end;
   gap: 2px;

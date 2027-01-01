@@ -23,9 +23,10 @@ const tr = {
   latestBlock: "Ethereum’a eklenen son blok",
   yourBlock: "Seçtiğin blok",
   whale: "Balina",
-  previousBlocks: "Önceki bloklar",
+  recentBlocks: "Son bloklar",
+  nextBlock: "Sıradaki blok",
+  forming: "oluşuyor",
   showBlockTransactions: "Bu bloktaki işlemleri göster",
-  filters: "Filtreler",
   transactions: "İşlemler",
   block: "Blok",
   waiting: "Son bloklar Ethereum’dan getiriliyor…",
@@ -43,7 +44,8 @@ const tr = {
   all: "Hepsi",
   address: "Adres",
   addressOrHash: "Adres, işlem hash’i, blok numarası veya borsa",
-  searchPlaceholder: "Adres, işlem, blok veya borsa ara",
+  searchPlaceholder: "Adres, hash, blok veya borsa",
+  clearSearch: "Aramayı temizle",
   blockLookup: {
     idle: "Bloğu aç →",
     loading: "Getiriliyor…",
@@ -71,9 +73,15 @@ const tr = {
     error: "İşlem okunamadı. Kaynak geçici olarak yanıt vermiyor olabilir.",
   },
   direction: { from: "Gönderen", to: "Alan" },
+  largestTransfers: "En büyük transferler",
   inLastBlocks: (n: number) => `son ${n} blokta`,
+  countInLastBlocks: (count: string, n: number) => `son ${n} blokta ${count}`,
   allBlocks: "Tüm bloklara dön",
   newContract: "Yeni sözleşme",
+  zeroAddress: {
+    from: { name: "Basıldı", note: "Yeni üretilen coin'ler bu boş adresten çıkar" },
+    to: { name: "Yakıldı", note: "Bu boş adrese giden coin'ler geri gelmez" },
+  },
   openThisAddress: "Bu adresi aç",
   close: "Kapat",
   hash: "Hash",
@@ -92,7 +100,9 @@ const tr = {
       : `Bu blokta ${symbol} transferi yok.`,
   noLiveMatches: "Bu filtreye uyan işlem yok. Yeni bloklar geldikçe burada belirir.",
   clearFilters: "Filtreleri temizle",
-  showMore: (n: number) => `${n} işlem daha göster`,
+  showMore: (n: number, tokens: boolean) =>
+    tokens ? `${n} transfer daha göster` : `${n} işlem daha göster`,
+  showEarlierBlocks: "Daha eski blokları göster",
   footnote:
     "Gerçekleşen transferler listelenir, başarısız olanlar gösterilmez. Borsa adları, borsaların açıkladığı rezerv adreslerinden ve herkese açık etiketlerden derlendi. ETH’de yalnızca doğrudan transferler yer alır. Takaslarda aynı paranın ara geçişleri toplama katılmaz. Dolar değerleri güncel fiyatla hesaplanır.",
   dataFrom: "Veri",
@@ -109,7 +119,9 @@ const tr = {
   invalidAddress: "0x ile başlayan bir adres veya işlem hash’i yapıştır.",
   noWalletNeeded: "Cüzdan bağlaman gerekmez, bu veriler herkese açık.",
   yourWatchlist: "Takip listen",
-  emptyWatchlist: "Henüz takip ettiğin adres yok. Yukarıdan bir adres aç, sonra takip et.",
+  emptyWatchlist:
+    "Henüz takip ettiğin adres yok. Yukarıdan bir adres aç ya da bunlardan biriyle başla.",
+  totalValue: "Toplam değer",
   watch: "Takip et",
   stopWatching: "Takibi bırak",
   confirmStop: "Takibi bırak?",
@@ -118,6 +130,7 @@ const tr = {
   rename: "Adı değiştir",
   saveName: "Adı kaydet",
   recentActivity: "Son hareketler",
+  noMovement: "henüz hareket yok",
   noActivity: "Takip ettiğin adreslerde yeni bir hareket olunca burada görünür.",
   watchlistNote:
     "Takip listesi yalnızca bu tarayıcıda saklanır. Hareketler ve bildirimler site bir sekmede açıkken gelir, doğrudan ETH ile USDT, USDC ve WBTC transferlerini kapsar. 1 doların altındaki hareketler listelenir ama uyarı vermez. Dolar değerleri güncel fiyatla hesaplanır.",
@@ -162,7 +175,8 @@ const tr = {
   maxLabel: "En çok",
   noLimit: "Sınır yok",
   invalidRange: "Yalnızca sayı yaz, en az değeri en çoktan büyük olmasın.",
-  showResults: (_n: number, count: string) => `${count} işlemi göster`,
+  showResults: (_n: number, count: string, tokens: boolean) =>
+    tokens ? `${count} transferi göster` : `${count} işlemi göster`,
   remove: "Kaldır",
   showNewer: "Daha yeni işlemleri göster",
   reset: "Sıfırla",
@@ -214,9 +228,10 @@ const en: typeof tr = {
   latestBlock: "Latest block added to Ethereum",
   yourBlock: "Selected block",
   whale: "Whale",
-  previousBlocks: "Previous blocks",
+  recentBlocks: "Recent blocks",
+  nextBlock: "Next block",
+  forming: "forming",
   showBlockTransactions: "Show transactions in this block",
-  filters: "Filters",
   transactions: "Transactions",
   block: "Block",
   waiting: "Fetching the latest blocks from Ethereum…",
@@ -235,7 +250,8 @@ const en: typeof tr = {
   all: "All",
   address: "Address",
   addressOrHash: "Address, transaction hash, block number or exchange",
-  searchPlaceholder: "Address, transaction, block or exchange",
+  searchPlaceholder: "Address, hash, block or exchange",
+  clearSearch: "Clear search",
   blockLookup: {
     idle: "Open block →",
     loading: "Fetching…",
@@ -264,9 +280,15 @@ const en: typeof tr = {
     error: "Could not read the transaction. The source may be temporarily unavailable.",
   },
   direction: { from: "Sender", to: "Recipient" },
+  largestTransfers: "Largest transfers",
   inLastBlocks: (n) => `in the last ${n} ${plural(n, "block", "blocks")}`,
+  countInLastBlocks: (count, n) => `${count} in the last ${n} ${plural(n, "block", "blocks")}`,
   allBlocks: "Back to all blocks",
   newContract: "New contract",
+  zeroAddress: {
+    from: { name: "Minted", note: "New coins come out of this empty address" },
+    to: { name: "Burned", note: "Coins sent to this empty address never return" },
+  },
   openThisAddress: "Open this address",
   close: "Close",
   hash: "Hash",
@@ -284,7 +306,11 @@ const en: typeof tr = {
   noLiveMatches:
     "No transactions match this filter. Matches will appear here as new blocks arrive.",
   clearFilters: "Clear filters",
-  showMore: (n) => `Show ${n} more ${plural(n, "transaction", "transactions")}`,
+  showMore: (n, tokens) =>
+    tokens
+      ? `Show ${n} more ${plural(n, "transfer", "transfers")}`
+      : `Show ${n} more ${plural(n, "transaction", "transactions")}`,
+  showEarlierBlocks: "Show earlier blocks",
   footnote:
     "Successful transfers are listed, failed ones are left out. Exchange names come from reserve addresses published by the exchanges and from public labels. For ETH only direct transfers are covered. Money that only passes through an address in a swap is not added to the total. Dollar values use the current price.",
   dataFrom: "Data",
@@ -301,7 +327,9 @@ const en: typeof tr = {
   invalidAddress: "Paste an address or transaction hash that starts with 0x.",
   noWalletNeeded: "No wallet connection needed, this data is public.",
   yourWatchlist: "Your watchlist",
-  emptyWatchlist: "You are not watching any addresses yet. Open one above, then watch it.",
+  emptyWatchlist:
+    "You are not watching any addresses yet. Open one above, or start with one of these.",
+  totalValue: "Total value",
   watch: "Watch",
   stopWatching: "Stop watching",
   confirmStop: "Stop watching?",
@@ -310,6 +338,7 @@ const en: typeof tr = {
   rename: "Rename",
   saveName: "Save name",
   recentActivity: "Recent activity",
+  noMovement: "no movement yet",
   noActivity: "New transfers on the addresses you watch will appear here.",
   watchlistNote:
     "Your watchlist is stored only in this browser. Activity and notifications arrive while the site is open in a tab, and cover direct ETH transfers, USDT, USDC and WBTC. Transfers worth less than $1 are listed without an alert. Dollar values use the current price.",
@@ -351,7 +380,10 @@ const en: typeof tr = {
   maxLabel: "Max",
   noLimit: "No limit",
   invalidRange: "Numbers only, and the minimum cannot exceed the maximum.",
-  showResults: (n, count) => `Show ${count} ${plural(n, "transaction", "transactions")}`,
+  showResults: (n, count, tokens) =>
+    tokens
+      ? `Show ${count} ${plural(n, "transfer", "transfers")}`
+      : `Show ${count} ${plural(n, "transaction", "transactions")}`,
   remove: "Remove",
   showNewer: "Show newer transactions",
   reset: "Reset",
@@ -389,6 +421,9 @@ const en: typeof tr = {
 
 export const translations: Record<Language, typeof tr> = { tr, en };
 
+const SMALLEST_SHOWN = 0.0001;
+export const isTiny = (amount: number) => amount > 0 && amount < SMALLEST_SHOWN;
+
 function createFormats(numberLocale: string, timeLocale: string) {
   const short = new Intl.NumberFormat(numberLocale, { maximumFractionDigits: 2 });
   const long = new Intl.NumberFormat(numberLocale, { maximumFractionDigits: 4 });
@@ -399,9 +434,11 @@ function createFormats(numberLocale: string, timeLocale: string) {
     currency: "USD",
     maximumFractionDigits: 0,
   });
+  const cent = `<${usd.format(0.01)}`;
+  const isCent = (n: number) => n > 0 && n < 0.01;
   const dayMonth = new Intl.DateTimeFormat(timeLocale, { day: "numeric", month: "short" });
   const amount = (eth: number) =>
-    eth < 0.0001 ? `<${long.format(0.0001)}` : (eth >= 100 ? short : long).format(eth);
+    isTiny(eth) ? `<${long.format(SMALLEST_SHOWN)}` : (eth >= 100 ? short : long).format(eth);
   return {
     integer: new Intl.NumberFormat(numberLocale),
     ungrouped: new Intl.NumberFormat(numberLocale, {
@@ -412,9 +449,9 @@ function createFormats(numberLocale: string, timeLocale: string) {
       maximumSignificantDigits: 2,
       useGrouping: false,
     }),
-    shortAmount: short,
     usd,
-    usdShort: (n: number) => (n >= 100 ? usdWhole : usd).format(n),
+    usdExact: (n: number) => (isCent(n) ? cent : usd.format(n)),
+    usdShort: (n: number) => (isCent(n) ? cent : (n >= 100 || n === 0 ? usdWhole : usd).format(n)),
     fee: new Intl.NumberFormat(numberLocale, { maximumSignificantDigits: 3 }),
     time: new Intl.DateTimeFormat(timeLocale, { timeStyle: "medium" }),
     date: new Intl.DateTimeFormat(timeLocale, { dateStyle: "medium", timeStyle: "medium" }),
@@ -430,8 +467,12 @@ function createFormats(numberLocale: string, timeLocale: string) {
       year: new Intl.DateTimeFormat(timeLocale, { month: "short", year: "numeric" }),
     },
     day: new Intl.DateTimeFormat(timeLocale, { dateStyle: "medium" }),
+    longDay: new Intl.DateTimeFormat(timeLocale, { dateStyle: "long" }),
     amount,
     rowAmount: (eth: number) => (eth >= 1000 ? whole.format(eth) : amount(eth)),
+    // what moved in a whole block
+    total: (n: number) =>
+      n === 0 ? "0" : n >= 1000 ? whole.format(n) : n >= 1 ? short.format(n) : amount(n),
   };
 }
 

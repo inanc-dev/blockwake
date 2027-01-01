@@ -34,7 +34,6 @@ const LAMPS: Lamp[] = [
   { at: [-700, 320, 60], power: 0.72, reach: 400 },
 ];
 
-// the same random numbers on the server and in the browser
 function noise(a: number, b: number) {
   const n = Math.sin(a * 127.1 + b * 311.7) * 43758.5453;
   return n - Math.floor(n);
@@ -45,7 +44,6 @@ const smooth = (from: number, to: number, n: number) => {
   return t * t * (3 - 2 * t);
 };
 
-// tall at the sides and low behind the text
 const rise = (x: number) => smooth(140, 640, Math.abs(x));
 
 function light(surface: Surface, lamps: Lamp[]) {
@@ -119,7 +117,6 @@ function photograph(objects: Surface[][], pitch: number, drop: number, lamps = L
       return [x * zoom, y * zoom - drop, z];
     });
     const [x, , z] = center(seen);
-    // almost black behind the text
     const visible = (0.05 + 0.95 * smooth(200, 520, Math.abs(x))) * smooth(-1350, -150, z);
     const { diffuse, gloss } = light(surface, lamps);
     const raw = 100 * diffuse * visible;
@@ -238,7 +235,6 @@ const CORRIDOR: Lamp[] = [
   { at: [-210, 160, 260], power: 0.6, reach: 430 },
 ];
 
-// two walls of deposit boxes that disappear into the dark
 const vault = () => {
   const [height, length] = [112, 168];
   return photograph(

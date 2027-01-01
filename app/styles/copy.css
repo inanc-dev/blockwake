@@ -20,7 +20,8 @@
 
 .copy > span {
   grid-area: 1 / 1;
-  overflow-wrap: anywhere;
+  word-break: break-all;
+  text-wrap: balance;
   transition:
     opacity 200ms ease,
     translate 200ms ease;
@@ -53,6 +54,7 @@
 
 .summary .copy {
   margin-top: 0.1rem;
+  text-align: center;
   padding: 0;
   border: 0;
   color: var(--soft);
@@ -63,18 +65,25 @@
   color: var(--text);
 }
 
-.rows .copy {
-  position: relative;
-  z-index: 2;
-  grid-template-columns: 6.25rem auto;
+.row .copy {
+  grid-template-columns: 5.5rem auto;
   gap: 0 0.5rem;
+  min-height: 2.25rem;
   padding-right: 0.5rem;
-  font-size: 0.875rem;
+  font-size: 0.8125rem;
   text-align: right;
 }
 
-.rows .copy-note {
+.row .copy-note {
   font-size: 0.8125rem;
+}
+
+.row .copy:not(:focus-visible, [data-result]) .copy-text {
+  opacity: 0;
+}
+
+.row:hover .copy:not([data-result]) .copy-text {
+  opacity: 1;
 }
 
 [data-size="3"] .copy:not(:hover, [data-result]) {
@@ -82,14 +91,31 @@
 }
 
 @media (max-width: 62rem) {
-  .rows .copy {
-    grid-area: 1 / 3 / span 2;
+  .row .copy {
+    grid-template-columns: 0 auto;
+  }
+
+  .row .copy > span {
+    position: absolute;
+    right: 2rem;
+    white-space: nowrap;
+  }
+
+  .row .copy .copy-text {
+    display: none;
   }
 }
 
 @media (max-width: 40rem) {
-  .rows .copy {
-    grid-area: 1 / 2;
+  /* half of an address on each line */
+  :is(.summary, .card-header) .copy-text {
+    max-width: 21.5ch;
+  }
+
+  .row .copy {
+    grid-area: 1 / 3;
+    min-height: 1.75rem;
+    padding-right: 0.25rem;
   }
 }
 
