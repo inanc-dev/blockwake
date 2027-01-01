@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { ACCEPTS_GZIP } from "./lib/accepts-gzip";
 
 const config: NextConfig = {
   devIndicators: false,
@@ -6,6 +7,12 @@ const config: NextConfig = {
   agentRules: false,
   experimental: { agentUpgrade: false },
   headers: async () => [
+    {
+      // Next.js drops this header when a route sets it
+      source: "/api/stream",
+      has: [{ type: "header", key: "accept-encoding", value: ACCEPTS_GZIP }],
+      headers: [{ key: "Content-Encoding", value: "gzip" }],
+    },
     {
       source: "/:path*",
       headers: [

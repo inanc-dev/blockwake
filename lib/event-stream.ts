@@ -1,31 +1,55 @@
-import type { Block, FeedMessage } from "./types";
+import { constants, deflateRawSync } from "node:zlib";
+import type { FeedMessage } from "./types";
 
-// a client that leaves this many bytes unread is disconnected
-export const MAX_UNSENT = 2_000_000;
+const HEARTBEAT_INTERVAL = 15_000;
+const GZIP_HEADER = new Uint8Array([31, 139, 8, 0, 0, 0, 0, 0, 0, 255]);
 
 const encode = (text: string) => new TextEncoder().encode(text);
-const OPENING = encode('data: {"type":"blocks","blocks":[');
-const COMMA = encode(",");
-const CLOSING = encode("]}\n\n");
-const HEARTBEAT = [encode(": heartbeat\n\n")];
-const HEARTBEAT_INTERVAL = 15_000;
 
-const encodedBlocks = new WeakMap<Block, Uint8Array>();
+// every piece ends on a byte boundary, so packed pieces can be joined in any order
+const deflate = (bytes: Uint8Array): Uint8Array =>
+  deflateRawSync(bytes, { finishFlush: constants.Z_SYNC_FLUSH });
 
-// blocks are encoded once and the bytes are shared, so a waiting client costs almost no memory
-export function encodeMessage(message: FeedMessage): Uint8Array[] {
-  if (message.type !== "blocks") return [encode(`data: ${JSON.stringify(message)}\n\n`)];
-  const chunks = message.blocks.flatMap((block, i) => {
-    let bytes = encodedBlocks.get(block);
-    if (!bytes) encodedBlocks.set(block, (bytes = encode(JSON.stringify(block))));
-    return i ? [COMMA, bytes] : [bytes];
-  });
-  return [OPENING, ...chunks, CLOSING];
+// pieces are packed once and the bytes are shared, so a waiting client costs almost no memory
+function createFormat(pack: (bytes: Uint8Array) => Uint8Array, header: Uint8Array[]) {
+  const piece = (text: string) => pack(encode(text));
+  const opening = piece('data: {"type":"blocks","blocks":[');
+  const comma = piece(",");
+  const closing = piece("]}\n\n");
+
+  const packed = new WeakMap<object, Uint8Array>();
+  const packOnce = (source: object, text: () => string) => {
+    let bytes = packed.get(source);
+    if (!bytes) packed.set(source, (bytes = piece(text())));
+    return bytes;
+  };
+
+  const encodeMessage = (message: FeedMessage): Uint8Array[] => {
+    if (message.type !== "blocks") {
+      const source = message.type === "prices" ? message.prices : message;
+      return [packOnce(source, () => `data: ${JSON.stringify(message)}\n\n`)];
+    }
+    const chunks = message.blocks.flatMap((block, i) => {
+      const bytes = packOnce(block, () => JSON.stringify(block));
+      return i ? [comma, bytes] : [bytes];
+    });
+    return [opening, ...chunks, closing];
+  };
+  return { header, heartbeat: [piece(": heartbeat\n\n")], encodeMessage };
 }
+
+// a client that leaves maxUnsent bytes unread is disconnected, in both formats after about 30 blocks
+export const PLAIN = { ...createFormat((bytes) => bytes, []), maxUnsent: 2_000_000 };
+export const GZIP = { ...createFormat(deflate, [GZIP_HEADER]), maxUnsent: 600_000 };
 
 type Subscribe = (listener: (message: FeedMessage) => void) => () => void;
 
-export function createEventStream(subscribe: Subscribe, signal: AbortSignal, onEnd: () => void) {
+export function createEventStream(
+  subscribe: Subscribe,
+  signal: AbortSignal,
+  onEnd: () => void,
+  { header, heartbeat, encodeMessage, maxUnsent } = PLAIN,
+) {
   let stop = () => {};
   const end = () => {
     stop();
@@ -49,12 +73,13 @@ export function createEventStream(subscribe: Subscribe, signal: AbortSignal, onE
           for (const chunk of chunks) controller.enqueue(chunk);
         };
 
+        write(header);
         const unsubscribe = subscribe((message) => write(encodeMessage(message)));
-        const heartbeat = setInterval(() => write(HEARTBEAT), HEARTBEAT_INTERVAL);
+        const timer = setInterval(() => write(heartbeat), HEARTBEAT_INTERVAL);
         starting = false;
         stop = () => {
           open = false;
-          clearInterval(heartbeat);
+          clearInterval(timer);
           unsubscribe();
         };
         if (signal.aborted) end();
@@ -62,6 +87,6 @@ export function createEventStream(subscribe: Subscribe, signal: AbortSignal, onE
       },
       cancel: end,
     },
-    new ByteLengthQueuingStrategy({ highWaterMark: MAX_UNSENT }),
+    new ByteLengthQueuingStrategy({ highWaterMark: maxUnsent }),
   );
 }
