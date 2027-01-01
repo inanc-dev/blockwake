@@ -8,6 +8,7 @@ import {
   parseAmount,
   parseRange,
   translateFilter,
+  withValidRange,
   type HistoryFilter,
 } from "../lib/history-filter";
 import type { HistoryEntry } from "../lib/types";
@@ -58,6 +59,18 @@ test("keeps the value of the range when the language changes", () => {
 test("flags a minimum above the maximum", () => {
   assert.equal(parseRange(filter({ min: "5", max: "2" }), "en").invalid, true);
   assert.equal(parseRange(filter({ min: "2", max: "5" }), "en").invalid, false);
+});
+
+test("keeps the last valid range while the new one is invalid", () => {
+  const previous = filter({ min: "100" });
+  const reversed = filter({ min: "10000", max: "50", amountOrder: "desc" });
+  assert.deepEqual(
+    withValidRange(reversed, previous, "en"),
+    filter({ min: "100", amountOrder: "desc" }),
+  );
+  assert.equal(activeCount(withValidRange(filter({ min: "." }), DEFAULT_FILTER, "en")), 0);
+  const corrected = filter({ min: "10", max: "50" });
+  assert.equal(withValidRange(corrected, previous, "en"), corrected);
 });
 
 test("matches the exact amount despite rounding errors", () => {

@@ -460,7 +460,7 @@
   font-variant-numeric: tabular-nums;
 }
 
-.panel .panel-footer button:last-child:hover {
+.panel .panel-footer button:last-child:enabled:hover {
   background: var(--accent);
   border-color: var(--accent);
 }
@@ -478,7 +478,7 @@
   color: var(--text);
 }
 
-.panel .panel-footer button:first-child:disabled {
+.panel .panel-footer button:disabled {
   opacity: 0.45;
   cursor: default;
 }

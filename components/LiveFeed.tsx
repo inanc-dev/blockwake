@@ -64,7 +64,7 @@ export function LiveFeed({ language }: { language: Language }) {
 
   const { blocks } = useFeed();
   const [coin, setCoin] = useCoin();
-  const [filter, setFilter] = useFilter(language);
+  const { filter, draft, setDraft } = useFilter(language);
   const [search, setSearch] = useState("");
   const [selectedNumber, setSelectedNumber] = useState<number | null>(null);
   const [frozen, setFrozen] = useState<Block[] | null>(null);
@@ -155,7 +155,7 @@ export function LiveFeed({ language }: { language: Language }) {
   };
   const clearFilters = () => {
     clearSearch();
-    setFilter(DEFAULT_FILTER);
+    setDraft(DEFAULT_FILTER);
   };
   const changeSearch = (value: string) => {
     const { address, hash } = parseSearch(value);
@@ -172,7 +172,7 @@ export function LiveFeed({ language }: { language: Language }) {
     showBlock(typed.block);
   };
   const changeFilter = (f: HistoryFilter) => {
-    setFilter(f);
+    setDraft(f);
     setLimit(FIRST_ROWS);
   };
   const changeCoin = (next: Coin) => {
@@ -248,6 +248,7 @@ export function LiveFeed({ language }: { language: Language }) {
               />
               <FilterPanel
                 filter={filter}
+                draft={draft}
                 onChange={changeFilter}
                 amounts={amounts}
                 result={count}
@@ -291,6 +292,7 @@ export function LiveFeed({ language }: { language: Language }) {
                 <div className="filter-summary">
                   <FilterChips
                     filter={filter}
+                    draft={draft}
                     onChange={changeFilter}
                     symbol={symbol}
                     language={language}

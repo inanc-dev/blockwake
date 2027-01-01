@@ -6,6 +6,7 @@ import {
   DATE_ORDERS,
   DEFAULT_FILTER,
   DIRECTIONS,
+  parseRange,
   type HistoryFilter,
 } from "@/lib/history-filter";
 import { formats, translations, type Language } from "@/lib/i18n";
@@ -14,6 +15,7 @@ import { PopoverPanel } from "./PopoverPanel";
 
 type Props = {
   filter: HistoryFilter;
+  draft: HistoryFilter;
   onChange: (f: HistoryFilter) => void;
   amounts: number[];
   result: number | null;
@@ -27,6 +29,7 @@ const ARROWS = { all: "", incoming: "↓", outgoing: "↑", desc: "↓", asc: "�
 
 export function FilterPanel({
   filter,
+  draft,
   onChange,
   amounts,
   result,
@@ -37,7 +40,8 @@ export function FilterPanel({
 }: Props) {
   const t = translations[language];
   const active = activeCount(filter);
-  const patch = (f: Partial<HistoryFilter>) => onChange({ ...filter, ...f });
+  const { invalid } = parseRange(draft, language);
+  const patch = (f: Partial<HistoryFilter>) => onChange({ ...draft, ...f });
 
   return (
     <PopoverPanel
@@ -71,7 +75,7 @@ export function FilterPanel({
             <h3>
               {t.amount} <small>{symbol}</small>
             </h3>
-            <AmountRange amounts={amounts} filter={filter} onChange={patch} language={language} />
+            <AmountRange amounts={amounts} filter={draft} onChange={patch} language={language} />
           </section>
 
           <section>
@@ -106,10 +110,14 @@ export function FilterPanel({
           </section>
 
           <div className="panel-footer">
-            <button type="button" disabled={!active} onClick={() => onChange(DEFAULT_FILTER)}>
+            <button
+              type="button"
+              disabled={!active && !invalid}
+              onClick={() => onChange(DEFAULT_FILTER)}
+            >
               {t.reset}
             </button>
-            <button type="button" onClick={close}>
+            <button type="button" disabled={invalid} onClick={close}>
               {result === null
                 ? t.scanning
                 : t.showResults(
@@ -146,10 +154,11 @@ function Option({
 
 export function FilterChips({
   filter,
+  draft,
   onChange,
   symbol = "ETH",
   language,
-}: Pick<Props, "filter" | "onChange" | "symbol" | "language">) {
+}: Pick<Props, "filter" | "draft" | "onChange" | "symbol" | "language">) {
   const t = translations[language];
   const { min, max } = filter;
   const chips: [string, Partial<HistoryFilter>][] = [];
@@ -172,7 +181,7 @@ export function FilterChips({
           <button
             type="button"
             aria-label={`${t.remove}: ${caption}`}
-            onClick={() => onChange({ ...filter, ...remove })}
+            onClick={() => onChange({ ...draft, ...remove })}
           >
             {caption}
             <svg viewBox="0 0 12 12" width="10" height="10" aria-hidden="true">

@@ -58,7 +58,7 @@ export function AddressHistory({ address, requestedCoin, language }: Props) {
   }, [ready]);
 
   const [name, setName] = useState("");
-  const [filter, setFilter] = useFilter(language);
+  const { filter, draft, setDraft } = useFilter(language);
   const [limit, setLimit] = useState(PAGE_SIZE);
   const [panelOpened, setPanelOpened] = useState(false);
   const oldestFirst = filter.date === "oldest";
@@ -83,7 +83,7 @@ export function AddressHistory({ address, requestedCoin, language }: Props) {
   useFlowingList(listRef, `${filterKey}|${filter.min}|${filter.max}`);
 
   const changeFilter = (f: HistoryFilter) => {
-    setFilter(f);
+    setDraft(f);
     setLimit(PAGE_SIZE);
   };
   const changeCoin = (next: Coin) => {
@@ -214,6 +214,7 @@ export function AddressHistory({ address, requestedCoin, language }: Props) {
                 </button>
                 <FilterPanel
                   filter={filter}
+                  draft={draft}
                   language={language}
                   onChange={changeFilter}
                   amounts={amounts}
@@ -227,6 +228,7 @@ export function AddressHistory({ address, requestedCoin, language }: Props) {
                 <div className="filter-summary">
                   <FilterChips
                     filter={filter}
+                    draft={draft}
                     onChange={changeFilter}
                     symbol={SYMBOLS[coin]}
                     language={language}

@@ -52,6 +52,13 @@ export function parseRange(f: HistoryFilter, language: Language) {
   return { low, high, invalid: a === "invalid" || b === "invalid" || low > high };
 }
 
+export const withValidRange = (
+  f: HistoryFilter,
+  previous: HistoryFilter,
+  language: Language,
+): HistoryFilter =>
+  parseRange(f, language).invalid ? { ...f, min: previous.min, max: previous.max } : f;
+
 export const amountMatches = (eth: number, { low, high, invalid }: ReturnType<typeof parseRange>) =>
   invalid || (eth >= low - EPSILON && eth <= high + EPSILON);
 
