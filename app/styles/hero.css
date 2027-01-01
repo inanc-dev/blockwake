@@ -206,6 +206,45 @@
   color: var(--soft);
 }
 
+.hint {
+  position: relative;
+  cursor: help;
+  text-decoration: underline dotted var(--muted);
+  text-underline-offset: 0.3em;
+}
+
+.hint > [role="tooltip"] {
+  position: absolute;
+  bottom: calc(100% + 0.5rem);
+  left: 50%;
+  z-index: 3;
+  width: max-content;
+  max-width: min(19rem, 100vw - 2 * var(--gutter));
+  padding: 0.6rem 0.85rem;
+  background: var(--surface);
+  border: 1px solid var(--accent);
+  box-shadow: 0 0.75rem 2rem rgb(0 0 0 / 0.5);
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  text-align: left;
+  text-wrap: balance;
+  visibility: hidden;
+  opacity: 0;
+  translate: -50% -0.35rem;
+  pointer-events: none;
+  transition:
+    opacity 180ms ease,
+    translate 250ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    visibility 0s 250ms;
+}
+
+.hint:is(:hover, :focus) > [role="tooltip"] {
+  visibility: visible;
+  opacity: 1;
+  translate: -50% 0;
+  transition-delay: 0s;
+}
+
 .summary button {
   margin-top: 1.25rem;
 }
@@ -823,6 +862,15 @@
 }
 
 @media (max-width: 40rem) {
+  /* centred on the page, where it always fits */
+  .block-stats {
+    position: relative;
+  }
+
+  .hint {
+    position: static;
+  }
+
   .hero {
     min-height: 22.5rem;
   }

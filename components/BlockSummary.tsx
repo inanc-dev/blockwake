@@ -40,7 +40,14 @@ export function BlockSummary({ block, chosen, language }: Props) {
           {t.transactionCount(block.transactionCount, integer.format(block.transactionCount))}
         </span>
         {largest > 0 && <span>{t.largest(total(largest), symbol)}</span>}
-        {block.baseFeeGwei > 0 && <span>{t.baseFee(fee.format(block.baseFeeGwei))}</span>}
+        {block.baseFeeGwei > 0 && (
+          <span className="hint" tabIndex={0} aria-describedby="base-fee-hint">
+            {t.baseFee(fee.format(block.baseFeeGwei))}
+            <span id="base-fee-hint" role="tooltip">
+              {t.baseFeeHint}
+            </span>
+          </span>
+        )}
         <span>
           <Age timestamp={block.timestamp} language={language} />
         </span>
