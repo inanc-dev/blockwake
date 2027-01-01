@@ -30,11 +30,15 @@ export function Dialog({
 }: Props) {
   const t = translations[language];
   const ref = useRef<HTMLDialogElement>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => {
     const dialog = ref.current!;
     if (open) {
-      if (!dialog.open) dialog.showModal();
+      if (dialog.open) return;
+      dialog.showModal();
+      // the close button would get it, and an Enter meant for the search field would press it
+      heading.current!.focus();
       return;
     }
     dialog.close();
@@ -66,7 +70,9 @@ export function Dialog({
               </svg>
             </button>
           )}
-          <h2 id="dialog-heading">{title}</h2>
+          <h2 id="dialog-heading" ref={heading} tabIndex={-1}>
+            {title}
+          </h2>
           {link}
           <button type="button" aria-label={t.close} title={t.close} onClick={onClose}>
             <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
