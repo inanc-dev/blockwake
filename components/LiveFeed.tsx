@@ -321,6 +321,7 @@ export function LiveFeed({ language }: { language: Language }) {
                           <BlockHeading
                             group={group}
                             coin={listedCoin}
+                            narrowed={narrowed}
                             language={language}
                             select={showBlock}
                           />

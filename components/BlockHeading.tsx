@@ -10,11 +10,12 @@ import { useFeed } from "./FeedProvider";
 type Props = {
   group: TransferGroup;
   coin: Coin;
+  narrowed: boolean;
   language: Language;
   select: (number: number) => void;
 };
 
-export function BlockHeading({ group: { block, count }, coin, language, select }: Props) {
+export function BlockHeading({ group: { block, count }, coin, narrowed, language, select }: Props) {
   const t = translations[language];
   const { integer, total } = formats[language];
   const { prices } = useFeed();
@@ -27,9 +28,11 @@ export function BlockHeading({ group: { block, count }, coin, language, select }
         <span className="age">
           <Age timestamp={block.timestamp} language={language} />
         </span>
-        <span className="group-total">
-          {total(moved)} {SYMBOLS[coin]}
-        </span>
+        {!narrowed && (
+          <span className="group-total">
+            {total(moved)} {SYMBOLS[coin]}
+          </span>
+        )}
         <span className="group-count">{t.transferCount(count, integer.format(count))}</span>
         <svg viewBox="0 0 8 12" width="7" height="11" aria-hidden="true">
           <path d="M1.5 1L6.5 6L1.5 11" />

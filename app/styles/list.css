@@ -198,6 +198,12 @@
   text-align: right;
 }
 
+.age + .group-count {
+  min-width: 0;
+  display: block;
+  margin-left: auto;
+}
+
 .group svg {
   flex: none;
   fill: none;
