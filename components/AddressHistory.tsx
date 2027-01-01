@@ -100,7 +100,6 @@ export function AddressHistory({ address, requestedCoin, language }: Props) {
   const row = (entry: HistoryEntry, format: Intl.DateTimeFormat) => (
     <HistoryRow
       key={entry.key}
-      address={address}
       entry={entry}
       coin={listedCoin}
       formatTime={(timestamp) => format.format(timestamp * 1000)}
@@ -250,7 +249,7 @@ export function AddressHistory({ address, requestedCoin, language }: Props) {
               {visible.length > 0 && (
                 <ol
                   key={filterKey}
-                  className="rows"
+                  className="rows history"
                   data-changing={changing && status !== "error"}
                   data-dated={filter.amountOrder !== null}
                   ref={listRef}

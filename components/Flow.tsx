@@ -3,7 +3,7 @@ import { ZERO_ADDRESS } from "@/lib/labels";
 import { AddressName } from "./AddressName";
 
 type Open = (address: string) => void;
-type Props = { from: string | null; to: string | null; language: Language; open: Open };
+type Props = { from: string | null; to: string | null; language: Language; open?: Open };
 
 export function Flow({ from, to, language, open }: Props) {
   return (
@@ -15,11 +15,13 @@ export function Flow({ from, to, language, open }: Props) {
   );
 }
 
-type PartyProps = { address: string | null; side: "from" | "to"; language: Language; open: Open };
+type PartyProps = { address: string | null; side: "from" | "to"; language: Language; open?: Open };
 
 function Party({ address, side, language, open }: PartyProps) {
   const t = translations[language];
   if (!address) return <span className="new-contract">{t.newContract}</span>;
+  const name = <AddressName address={address} side={side} language={language} />;
+  if (!open) return <span className="address">{name}</span>;
   const note = address === ZERO_ADDRESS ? t.zeroAddress[side].note : t.openThisAddress;
   return (
     <button
@@ -29,7 +31,7 @@ function Party({ address, side, language, open }: PartyProps) {
       aria-label={`${t.direction[side]} ${address}. ${note}`}
       onClick={() => open(address)}
     >
-      <AddressName address={address} side={side} language={language} />
+      {name}
     </button>
   );
 }

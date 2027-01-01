@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { translations, type Language } from "@/lib/i18n";
 
+const RESULT_TIME = 1_600;
 const CHECK_ICON = "M1.5 7.5L5.5 11.5L12.5 3";
 const COPY_ICON = "M4.5 4.5H13V13H4.5ZM9.5 4.5V1H1V9.5H4.5";
 
@@ -19,7 +20,7 @@ export function CopyButton({ value, label, language, children }: Props) {
 
   useEffect(() => {
     if (!result) return;
-    const timer = setTimeout(() => setResult(null), 1000);
+    const timer = setTimeout(() => setResult(null), RESULT_TIME);
     return () => clearTimeout(timer);
   }, [result]);
 
@@ -46,7 +47,8 @@ export function CopyButton({ value, label, language, children }: Props) {
         {result && t[result]}
       </span>
       <svg viewBox="0 0 14 14" width="14" height="14" aria-hidden="true">
-        <path d={result === "copied" ? CHECK_ICON : COPY_ICON} />
+        <path className="squares" d={COPY_ICON} />
+        <path className="check" d={CHECK_ICON} pathLength={1} />
       </svg>
     </button>
   );

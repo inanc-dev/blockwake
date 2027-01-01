@@ -29,7 +29,7 @@ export function TransferRow(props: Props) {
   return (
     <li className="row" data-key={id} {...rowSize(inEth(amount, coin, prices))}>
       <Amount value={amount} coin={coin} direction={direction} language={language} />
-      <Flow from={from} to={to} language={language} open={open} />
+      <Flow from={from} to={to} language={language} />
       {children && <p className="row-meta">{children}</p>}
       <CopyButton value={hash} label={t.copyHash} language={language}>
         {t.hash}

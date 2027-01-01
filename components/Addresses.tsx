@@ -12,7 +12,6 @@ import { Backdrop } from "./Backdrop";
 import { DayHeading } from "./DayHeading";
 import { Details, useDetails } from "./Details";
 import { EmptyState } from "./EmptyState";
-import { Examples } from "./Examples";
 import { Footer } from "./Footer";
 import { useFlowingList } from "./motion";
 import { PageTransition } from "./PageTransition";
@@ -51,6 +50,24 @@ export function Addresses({ language }: { language: Language }) {
     if (content) content.style.minHeight = `${content.offsetHeight}px`;
     animateWatch(() => unwatch(address));
   };
+  useEffect(() => {
+    const content = contentRef.current;
+    if (!content?.style.minHeight) return;
+    const release = () => {
+      content.style.minHeight = "";
+    };
+    const timer = setTimeout(() => {
+      const end = content.querySelector("footer")!.getBoundingClientRect().bottom - innerHeight;
+      if (end >= 0) return release();
+      addEventListener("scrollend", release, { once: true });
+      scrollBy({ top: end, behavior: "smooth" });
+    }, 500);
+    return () => {
+      clearTimeout(timer);
+      removeEventListener("scrollend", release);
+    };
+  }, [watchlist.length]);
+
   return (
     <>
       <PageTransition name="hero" language={language}>
@@ -102,7 +119,7 @@ export function Addresses({ language }: { language: Language }) {
 
       <PageTransition name="content" language={language}>
         <div ref={contentRef}>
-          <main>
+          <main data-short={ready && watchlist.length === 0}>
             <section className="ledger">
               <div className="ledger-header">
                 <h2>{t.yourWatchlist}</h2>
@@ -125,10 +142,9 @@ export function Addresses({ language }: { language: Language }) {
               ) : (
                 ready && (
                   <WatchlistItem>
-                    <div className="starter">
+                    <EmptyState>
                       <p>{t.emptyWatchlist}</p>
-                      <Examples language={language} />
-                    </div>
+                    </EmptyState>
                   </WatchlistItem>
                 )
               )}
