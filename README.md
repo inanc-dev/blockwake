@@ -6,69 +6,44 @@ A live view of ETH, USDT, USDC and WBTC moving on Ethereum. Every block leaves a
 
 ## Features
 
-- **Live feed** of successful ETH, USDT, USDC and WBTC transfers, block by block, with their value in USD. Transfers worth 1,000 ETH or more stand out.
+- **Live feed** of successful transfers, block by block, with their value in USD. Transfers worth 1,000 ETH or more stand out.
 - **Exchange labels** for 794 wallets of 19 exchanges, including Binance, Coinbase, OKX, Kraken and Paribu.
 - **Search and filters** by address, transaction hash, block number, exchange name or amount range.
 - **Address pages** with the balance and history of each coin, filtered by direction and amount, sorted by date or size.
 - **Watchlist** with in-app alerts, desktop notifications and separate sounds for incoming and outgoing transfers.
+- **English and Turkish**, on desktop and mobile.
 
 There is no wallet connection, account or database. The watchlist stays in the browser.
 
 ![Address history](docs/address-history.png)
 
-## Running it
+## Getting started
 
-You need Node.js 22 or newer.
+You need Node.js 22 or newer. No API keys are required.
 
 ```bash
+git clone https://github.com/inanc-dev/blockwake.git
+cd blockwake
 npm install
 npm run dev
 ```
 
-Then open http://localhost:3000. No API keys are required.
+Then open http://localhost:3000.
 
-| Command             | What it does                                                 |
-| ------------------- | ------------------------------------------------------------ |
-| `npm run dev`       | Development server                                           |
-| `npm run build`     | Production build                                             |
-| `npm start`         | Serve the production build on `127.0.0.1`                    |
-| `npm test`          | Unit tests                                                   |
-| `npm run typecheck` | TypeScript check                                             |
-| `npm run watch 50`  | Print transactions of 50 ETH or more to the terminal instead |
+| Command             | What it does                              |
+| ------------------- | ----------------------------------------- |
+| `npm run dev`       | Development server                        |
+| `npm run build`     | Production build                          |
+| `npm start`         | Serve the production build on `127.0.0.1` |
+| `npm test`          | Unit tests                                |
+| `npm run typecheck` | TypeScript check                          |
+| `npm run watch 50`  | Print transfers of 50 ETH or more as text |
 
-### Configuration
-
-All settings are optional. Copy `.env.example` to `.env.local` to change them.
-
-| Variable                 | Default                               | Purpose                                            |
-| ------------------------ | ------------------------------------- | -------------------------------------------------- |
-| `RPC_URL`                | `https://ethereum-rpc.publicnode.com` | Ethereum JSON-RPC endpoint                         |
-| `HISTORY_API_URL`        | Routescan                             | Any Etherscan-compatible API                       |
-| `HISTORY_API_KEY`        |                                       | Key for that API                                   |
-| `SITE_URL`               | `http://localhost:3000`               | Public address, used for share previews            |
-| `CLIENT_IP_HEADER`       | `x-forwarded-for`                     | Header with the visitor's address, for rate limits |
-| `MAX_STREAMS_PER_CLIENT` | `10`                                  | Open live feeds for one visitor                    |
-| `MAX_STREAMS`            | `1000`                                | Open live feeds in total                           |
-| `VISITOR_RPC_PER_MINUTE` | `1200`                                | RPC calls a minute for lookups, 10% per visitor    |
-
-The live feed keeps a connection open to each visitor, so the app needs a host that runs a long-lived Node.js process.
-
-### Putting it online
-
-Always run the app behind a proxy that passes on the visitor's address. Without one, visitors can invent an address and get around the rate limits, which is why `npm start` only accepts connections from the same machine. With nginx:
-
-```nginx
-location / {
-  proxy_pass http://127.0.0.1:3000;
-  proxy_set_header X-Forwarded-For $remote_addr;
-}
-```
-
-If the proxy does not send the header, all visitors share one set of limits.
-
-On a container host whose own proxy sets the header, start the app with `npx next start -H 0.0.0.0` and make sure it can only be reached through that proxy.
+Settings and hosting are covered in [Configuration and deployment](docs/deployment.md).
 
 ## How it works
+
+Built with Next.js, React, TypeScript and [viem](https://viem.sh). Charts, backgrounds and the stone that identifies each address are drawn in SVG by the app itself.
 
 ```mermaid
 flowchart LR
@@ -80,12 +55,12 @@ flowchart LR
   API --> Browser
 ```
 
-- One poller on the server reads new blocks and shares them with every visitor over server-sent events, so RPC usage does not grow with traffic. It stops when nobody is connected.
-- When the parent hash of a new block does not match, the poller walks back and replaces the blocks that were reorganised.
-- A transaction can be included in a block and still fail. Receipts are checked so failed transfers never reach the feed.
-- History requests go through a queue and a short cache to stay within the free limit of the API, and each client is rate limited.
-- Token transfers are read from the same receipts, so they cost no extra RPC calls.
-- Prices come from Coinbase, with Chainlink on mainnet as a fallback for ETH and WBTC. The WBTC chart shows Bitcoin.
+- **One poller for everyone.** The server reads each block once and shares it over server-sent events, so RPC usage does not grow with traffic. In a local test, a new block reached 1,000 open connections within 40 ms. Polling stops when nobody is connected.
+- **Reorgs.** When the parent hash of a new block does not match, the poller walks back and replaces the blocks that were reorganised.
+- **Failed transactions.** A transaction can be included in a block and still fail. Receipts are checked, so failed transfers never reach the feed.
+- **Tokens.** Token transfers are read from the same receipts and cost no extra RPC calls. Money that only passes through an address in a swap is not added to the block total.
+- **Limits.** History requests go through a queue and a short cache to stay within the free limit of the API, and each visitor is rate limited.
+- **Prices** come from Coinbase, with Chainlink on mainnet as a fallback for ETH and WBTC. The WBTC chart shows Bitcoin.
 
 The main pieces are in [`lib/block-feed.ts`](lib/block-feed.ts), [`lib/history.ts`](lib/history.ts) and [`components/useHistory.ts`](components/useHistory.ts).
 
