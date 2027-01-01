@@ -1,4 +1,4 @@
-import type { Balances, Prices, Token } from "./coins";
+import type { Balances, Coin, Prices, Token } from "./coins";
 
 type Transaction = {
   hash: string;
@@ -39,6 +39,18 @@ export type HistoryEntry = {
   failed: boolean;
   timestamp: number | null;
 };
+
+export type MissedTransfer = {
+  key: string;
+  hash: string;
+  coin: Coin;
+  incoming: boolean;
+  counterparty: string | null;
+  amount: number;
+  timestamp: number;
+};
+
+export type MissedResponse = { transfers: MissedTransfer[] };
 
 export type TransactionDetail = {
   hash: string;

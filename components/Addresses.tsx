@@ -28,7 +28,7 @@ export function Addresses({ language }: { language: Language }) {
   const t = translations[language];
   const { time, longDay } = formats[language];
   const router = useRouter();
-  const { watchlist, activity, ready, unwatch, markSeen } = useWatchlist();
+  const { watchlist, activity, gaps, ready, unwatch, markSeen } = useWatchlist();
   const balances = useBalances(watchlist.map((watched) => watched.address));
   const details = useDetails();
   const [input, setInput] = useState("");
@@ -154,7 +154,9 @@ export function Addresses({ language }: { language: Language }) {
               <WatchlistItem>
                 <section className="ledger">
                   <div className="ledger-header">
-                    <h2>{t.recentActivity}</h2>
+                    <h2>
+                      {t.recentActivity} {gaps.length > 0 && <small>{t.catchingUp}</small>}
+                    </h2>
                   </div>
                   {activity.length > 0 ? (
                     <ol className="rows" ref={listRef}>

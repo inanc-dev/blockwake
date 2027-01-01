@@ -134,7 +134,7 @@ const tr = {
   noMovement: "henüz hareket yok",
   noActivity: "Takip ettiğin adreslerde yeni bir hareket olunca burada görünür.",
   watchlistNote:
-    "Takip listesi yalnızca bu tarayıcıda saklanır. Hareketler ve bildirimler site bir sekmede açıkken gelir, doğrudan ETH ile USDT, USDC ve WBTC transferlerini kapsar. 1 doların altındaki hareketler listelenir ama uyarı vermez. Dolar değerleri güncel fiyatla hesaplanır.",
+    "Takip listesi yalnızca bu tarayıcıda saklanır. Bildirimler site bir sekmede açıkken gelir, kaçırdığın hareketler döndüğünde listeye eklenir. Doğrudan ETH ile USDT, USDC ve WBTC transferleri kapsanır. 1 doların altındaki hareketler listelenir ama uyarı vermez. Dolar değerleri güncel fiyatla hesaplanır.",
   alerts: "Bildirimler",
   desktop: "Masaüstü bildirimi",
   desktopNote: "Başka bir sekmedeyken de haber verir",
@@ -151,6 +151,8 @@ const tr = {
   notificationBody: (incoming: boolean, amount: string) =>
     `${amount} ${incoming ? "geldi" : "gönderildi"}`,
   notificationBatch: (n: number) => `${n} yeni hareket`,
+  whileAway: "Sen yokken",
+  catchingUp: "kaçanlar ekleniyor…",
   notificationBatchBody: "Takip ettiğin adreslerde yeni hareketler var.",
   history: "İşlem geçmişi",
   refresh: "Verileri yenile",
@@ -342,7 +344,7 @@ const en: typeof tr = {
   noMovement: "no movement yet",
   noActivity: "New transfers on the addresses you watch will appear here.",
   watchlistNote:
-    "Your watchlist is stored only in this browser. Activity and notifications arrive while the site is open in a tab, and cover direct ETH transfers, USDT, USDC and WBTC. Transfers worth less than $1 are listed without an alert. Dollar values use the current price.",
+    "Your watchlist is stored only in this browser. Alerts arrive while the site is open in a tab, and what you missed is added when you come back. Direct ETH transfers, USDT, USDC and WBTC are covered. Transfers worth less than $1 are listed without an alert. Dollar values use the current price.",
   alerts: "Alerts",
   desktop: "Desktop notification",
   desktopNote: "Reaches you while you are in another tab",
@@ -358,6 +360,8 @@ const en: typeof tr = {
   testFailed: "This browser did not show the notification. Alerts still appear inside the site.",
   notificationBody: (incoming, amount) => `${incoming ? "Received" : "Sent"} ${amount}`,
   notificationBatch: (n) => `${n} new transfers`,
+  whileAway: "While you were away",
+  catchingUp: "adding what you missed…",
   notificationBatchBody: "There are new transfers on addresses you watch.",
   history: "Transaction history",
   refresh: "Refresh data",

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { COINS, isDust, SYMBOLS, transfersOf, type Coin } from "@/lib/coins";
 import { formats, translations, type Language } from "@/lib/i18n";
+import { closeGap, followBlocks, type Progress } from "@/lib/gaps";
 import { addressName } from "@/lib/labels";
 import { notify } from "@/lib/notification";
 import { addressPath } from "@/lib/paths";
@@ -12,6 +13,7 @@ import { playSound, prepareSound, type SoundKind } from "@/lib/sound";
 import { useCoin } from "./CoinProvider";
 import { useFeed } from "./FeedProvider";
 import { Stone } from "./Stone";
+import { useMissed } from "./useMissed";
 
 const STORAGE_KEY = "blockwake-watchlist";
 const MAX_ACTIVITY = 100;
@@ -45,8 +47,15 @@ type Store = {
   notifications: boolean;
   sound: boolean;
   seenAt: number;
+} & Progress;
+const EMPTY: Store = {
+  watchlist: [],
+  activity: [],
+  notifications: false,
+  sound: true,
+  seenAt: 0,
+  gaps: [],
 };
-const EMPTY: Store = { watchlist: [], activity: [], notifications: false, sound: true, seenAt: 0 };
 
 type Watchlist = Store & {
   ready: boolean;
@@ -96,6 +105,7 @@ export function WatchlistProvider({
   const [store, setStore] = useState<Store | null>(null);
   const [toasts, setToasts] = useState<Alert[]>([]);
   const handled = useRef(new Set<string>());
+  const missed = useRef(0);
 
   useEffect(prepareSound, []);
 
@@ -211,6 +221,52 @@ export function WatchlistProvider({
       }
     }
   }, [blocks, prices, store, language, router, setCoin]);
+
+  useEffect(() => {
+    const numbers = blocks.map((b) => b.number);
+    setStore(
+      (current) =>
+        current &&
+        followBlocks(
+          current,
+          numbers,
+          current.watchlist.map((w) => w.address),
+        ),
+    );
+  }, [blocks, store === null]);
+
+  useMissed(store?.gaps ?? [], (gap, address, transfers) => {
+    const watched = store?.watchlist.find((w) => w.address === address);
+    const added = transfers
+      .filter((tx) => watched && tx.timestamp >= watched.addedAt)
+      .map((tx) => ({ ...tx, address }));
+    missed.current += added.filter((tx) => !isDust(tx.amount, tx.coin, prices)).length;
+    setStore((current) => {
+      if (!current) return current;
+      const known = new Set(current.activity.map((item) => item.address + item.key));
+      return {
+        ...current,
+        gaps: closeGap(current.gaps, gap, address),
+        activity: [
+          ...current.activity,
+          ...added.filter((item) => !known.has(item.address + item.key)),
+        ]
+          .sort((a, b) => b.timestamp - a.timestamp)
+          .slice(0, MAX_ACTIVITY),
+      };
+    });
+    if (store!.gaps.length > 1 || gap.addresses.length > 1 || !missed.current) return;
+    const t = translations[language];
+    setToasts([
+      {
+        title: t.whileAway,
+        body: t.notificationBatch(missed.current),
+        tag: `missed-${gap.before}`,
+        path: addressPath(language),
+      },
+    ]);
+    missed.current = 0;
+  });
 
   const value = useMemo<Watchlist>(() => {
     const current = store ?? EMPTY;
