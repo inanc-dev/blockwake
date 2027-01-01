@@ -95,7 +95,7 @@ export function LiveFeed({ language }: { language: Language }) {
   const block = selected ?? list[0];
   const queued = frozen ? blocks.filter((b) => b.number > (frozen[0]?.number ?? 0)).length : 0;
   const query = parseSearch(
-    useDeferredValue(details.opened || typed.block !== null ? "" : search),
+    useDeferredValue(details.shown || typed.block !== null ? "" : search),
   ).text;
 
   const steady = useSettled(list, ledgerRef);
@@ -181,8 +181,7 @@ export function LiveFeed({ language }: { language: Language }) {
   };
 
   const symbol = SYMBOLS[coin];
-  const isToken = listedCoin !== "eth";
-  const countText = (isToken ? t.transferCount : t.transactionCount)(count, integer.format(count));
+  const countText = t.transferCount(count, integer.format(count));
   const row = (transfer: Transfer, children?: React.ReactNode) => (
     <TransferRow
       key={transfer.key}
@@ -267,7 +266,7 @@ export function LiveFeed({ language }: { language: Language }) {
                     </>
                   ) : (
                     <>
-                      {t.largestTransfers}{" "}
+                      {t.recentBlocks}{" "}
                       {count > 0 && <small>{t.countInLastBlocks(countText, steady.length)}</small>}
                     </>
                   )}
@@ -355,7 +354,7 @@ export function LiveFeed({ language }: { language: Language }) {
                   onClick={() => setLimit(limit + MORE_ROWS)}
                 >
                   {ungrouped || narrowed
-                    ? t.showMore(Math.min(MORE_ROWS, count - limit), isToken)
+                    ? t.showMore(Math.min(MORE_ROWS, count - limit), true)
                     : t.showEarlierBlocks}
                 </button>
               )}

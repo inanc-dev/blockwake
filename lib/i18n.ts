@@ -1,4 +1,4 @@
-export const LANGUAGES = ["tr", "en"] as const;
+export const LANGUAGES = ["en", "tr"] as const;
 export type Language = (typeof LANGUAGES)[number];
 export const LANGUAGE_COOKIE = "language";
 
@@ -73,11 +73,12 @@ const tr = {
     error: "İşlem okunamadı. Kaynak geçici olarak yanıt vermiyor olabilir.",
   },
   direction: { from: "Gönderen", to: "Alan" },
-  largestTransfers: "En büyük transferler",
   inLastBlocks: (n: number) => `son ${n} blokta`,
-  countInLastBlocks: (count: string, n: number) => `son ${n} blokta ${count}`,
+  countInLastBlocks: (count: string, n: number) =>
+    `${n} blokta ${count}, her birinin en büyük beşi`,
   allBlocks: "Tüm bloklara dön",
   newContract: "Yeni sözleşme",
+  viewOnEtherscan: "Etherscan’de gör",
   zeroAddress: {
     from: { name: "Basıldı", note: "Yeni üretilen coin'ler bu boş adresten çıkar" },
     to: { name: "Yakıldı", note: "Bu boş adrese giden coin'ler geri gelmez" },
@@ -98,7 +99,7 @@ const tr = {
     symbol === "ETH"
       ? "Bu blokta doğrudan ETH transferi yok."
       : `Bu blokta ${symbol} transferi yok.`,
-  noLiveMatches: "Bu filtreye uyan işlem yok. Yeni bloklar geldikçe burada belirir.",
+  noLiveMatches: "Bu filtreye uyan transfer yok. Yeni bloklar geldikçe burada belirir.",
   clearFilters: "Filtreleri temizle",
   showMore: (n: number, tokens: boolean) =>
     tokens ? `${n} transfer daha göster` : `${n} işlem daha göster`,
@@ -119,8 +120,7 @@ const tr = {
   invalidAddress: "0x ile başlayan bir adres veya işlem hash’i yapıştır.",
   noWalletNeeded: "Cüzdan bağlaman gerekmez, bu veriler herkese açık.",
   yourWatchlist: "Takip listen",
-  emptyWatchlist:
-    "Henüz takip ettiğin adres yok. Yukarıdan bir adres aç ya da bunlardan biriyle başla.",
+  emptyWatchlist: "Henüz takip ettiğin adres yok. Yukarıdan bir adres açıp takibe alabilirsin.",
   totalValue: "Toplam değer",
   watch: "Takip et",
   stopWatching: "Takibi bırak",
@@ -184,7 +184,7 @@ const tr = {
   foundInLast: (n: string) => `bulundu, son ${n} işlem içinde.`,
   foundInFirst: (n: string) => `bulundu, ilk ${n} işlem içinde.`,
   foundInAll: "bulundu, tüm geçmiş içinde.",
-  noMatches: "Bu filtreye uyan işlem yok.",
+  noMatches: "Bu filtreye uyan sonuç yok.",
   historyError: "İşlem geçmişi alınamadı. Kaynak geçici olarak yanıt vermiyor olabilir.",
   tryAgain: "Tekrar dene",
   priceOf: (symbol: string) => `${symbol} fiyatı`,
@@ -280,11 +280,12 @@ const en: typeof tr = {
     error: "Could not read the transaction. The source may be temporarily unavailable.",
   },
   direction: { from: "Sender", to: "Recipient" },
-  largestTransfers: "Largest transfers",
   inLastBlocks: (n) => `in the last ${n} ${plural(n, "block", "blocks")}`,
-  countInLastBlocks: (count, n) => `${count} in the last ${n} ${plural(n, "block", "blocks")}`,
+  countInLastBlocks: (count, n) =>
+    `${count} in ${n} ${plural(n, "block", "blocks")}, the five largest of each`,
   allBlocks: "Back to all blocks",
   newContract: "New contract",
+  viewOnEtherscan: "View on Etherscan",
   zeroAddress: {
     from: { name: "Minted", note: "New coins come out of this empty address" },
     to: { name: "Burned", note: "Coins sent to this empty address never return" },
@@ -303,8 +304,7 @@ const en: typeof tr = {
   emptyBlock: "This block is empty, it has no transactions.",
   noTransfers: (symbol) =>
     `This block has no ${symbol === "ETH" ? "direct ETH" : symbol} transfers.`,
-  noLiveMatches:
-    "No transactions match this filter. Matches will appear here as new blocks arrive.",
+  noLiveMatches: "No transfers match this filter. Matches will appear here as new blocks arrive.",
   clearFilters: "Clear filters",
   showMore: (n, tokens) =>
     tokens
@@ -327,8 +327,7 @@ const en: typeof tr = {
   invalidAddress: "Paste an address or transaction hash that starts with 0x.",
   noWalletNeeded: "No wallet connection needed, this data is public.",
   yourWatchlist: "Your watchlist",
-  emptyWatchlist:
-    "You are not watching any addresses yet. Open one above, or start with one of these.",
+  emptyWatchlist: "You are not watching any addresses yet. Open one above to start watching it.",
   totalValue: "Total value",
   watch: "Watch",
   stopWatching: "Stop watching",
@@ -391,7 +390,7 @@ const en: typeof tr = {
   foundInLast: (n) => `found in the last ${n} transactions.`,
   foundInFirst: (n) => `found in the first ${n} transactions.`,
   foundInAll: "found in the full history.",
-  noMatches: "No transactions match this filter.",
+  noMatches: "Nothing matches this filter.",
   historyError: "Could not load the history. The source may be temporarily unavailable.",
   tryAgain: "Try again",
   priceOf: (symbol) => `${symbol} price`,

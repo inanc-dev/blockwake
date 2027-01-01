@@ -112,7 +112,11 @@ export function FilterPanel({
             <button type="button" onClick={close}>
               {result === null
                 ? t.scanning
-                : t.showResults(result, formats[language].integer.format(result), symbol !== "ETH")}
+                : t.showResults(
+                    result,
+                    formats[language].integer.format(result),
+                    amountOnly || symbol !== "ETH",
+                  )}
             </button>
           </div>
         </>

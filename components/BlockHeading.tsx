@@ -19,10 +19,6 @@ export function BlockHeading({ group: { block, count }, coin, language, select }
   const { integer, total } = formats[language];
   const { prices } = useFeed();
   const moved = movedIn(block, coin);
-  const countText = (coin === "eth" ? t.transactionCount : t.transferCount)(
-    count,
-    integer.format(count),
-  );
   return (
     <li className="group" data-key={`block-${block.number}`}>
       <button type="button" title={t.showBlockTransactions} onClick={() => select(block.number)}>
@@ -34,7 +30,7 @@ export function BlockHeading({ group: { block, count }, coin, language, select }
         <span className="group-total">
           {total(moved)} {SYMBOLS[coin]}
         </span>
-        <span className="group-count">{countText}</span>
+        <span className="group-count">{t.transferCount(count, integer.format(count))}</span>
         <svg viewBox="0 0 8 12" width="7" height="11" aria-hidden="true">
           <path d="M1.5 1L6.5 6L1.5 11" />
         </svg>

@@ -10,6 +10,7 @@ import { Dialog } from "./Dialog";
 import { useFeed } from "./FeedProvider";
 import { AnimatedNumber, useMorph, useReplaced } from "./motion";
 import { PriceChart } from "./PriceChart";
+import { useDialogStack } from "./useDialogStack";
 import { usePriceHistory } from "./usePriceHistory";
 
 const SPARK_POINTS = 28;
@@ -18,7 +19,7 @@ export function PriceButton({ coin, language }: { coin: ChartCoin; language: Lan
   const t = translations[language];
   const { usdShort, percent } = formats[language];
   const { prices } = useFeed();
-  const [open, setOpen] = useState(false);
+  const dialog = useDialogStack("price");
   const { ref, shown: shownCoin, replaced } = useReplaced<ChartCoin, HTMLSpanElement>(coin);
   // after a page change the price is already known and must not fade in again
   const [late] = useState(prices[coin] === undefined);
@@ -38,7 +39,7 @@ export function PriceButton({ coin, language }: { coin: ChartCoin; language: Lan
         className="price-button"
         data-fresh={late || replaced}
         title={t.priceChart}
-        onClick={() => setOpen(true)}
+        onClick={() => dialog.open("price")}
       >
         <span key={shownCoin} ref={ref} className="price-text">
           <span className="price-label">{SYMBOLS[shownCoin]}</span>
@@ -49,13 +50,15 @@ export function PriceButton({ coin, language }: { coin: ChartCoin; language: Lan
         <Sparkline prices={ready ? [...resample(points, SPARK_POINTS), linePrice] : null} />
         {ready ? <Change value={priceChange(points, linePrice)} format={percent.format} /> : <b />}
       </button>
-      {open &&
+      {dialog.shown &&
         createPortal(
           <Dialog
             title={t.priceOf(SYMBOLS[shownCoin])}
             language={language}
             wide
-            onClosed={() => setOpen(false)}
+            open={dialog.isOpen}
+            onClose={dialog.close}
+            onClosed={dialog.onClosed}
           >
             <PriceChart coin={shownCoin} price={price} language={language} />
           </Dialog>,

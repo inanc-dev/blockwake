@@ -8,25 +8,39 @@ const CLOSE_DELAY = 200;
 type Props = {
   title: string;
   language: Language;
+  open: boolean;
+  onClose: () => void;
   onClosed: () => void;
   back?: () => void;
   wide?: boolean;
+  link?: React.ReactNode;
   children: React.ReactNode;
 };
 
-export function Dialog({ title, language, onClosed, back, wide, children }: Props) {
+export function Dialog({
+  title,
+  language,
+  open,
+  onClose,
+  onClosed,
+  back,
+  wide,
+  link,
+  children,
+}: Props) {
   const t = translations[language];
   const ref = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
-    const dialog = ref.current;
-    if (dialog && !dialog.open) dialog.showModal();
-  }, []);
-
-  const close = () => {
-    ref.current?.close();
-    setTimeout(onClosed, CLOSE_DELAY);
-  };
+    const dialog = ref.current!;
+    if (open) {
+      if (!dialog.open) dialog.showModal();
+      return;
+    }
+    dialog.close();
+    const timer = setTimeout(onClosed, CLOSE_DELAY);
+    return () => clearTimeout(timer);
+  }, [open]);
 
   return (
     <dialog
@@ -36,10 +50,11 @@ export function Dialog({ title, language, onClosed, back, wide, children }: Prop
       aria-labelledby="dialog-heading"
       onCancel={(e) => {
         e.preventDefault();
-        close();
+        onClose();
       }}
+      onClose={() => open && onClose()}
       onMouseDown={(e) => {
-        if (e.target === e.currentTarget) close();
+        if (e.target === e.currentTarget) onClose();
       }}
     >
       <div className="dialog-body">
@@ -52,7 +67,8 @@ export function Dialog({ title, language, onClosed, back, wide, children }: Prop
             </button>
           )}
           <h2 id="dialog-heading">{title}</h2>
-          <button type="button" aria-label={t.close} title={t.close} onClick={close}>
+          {link}
+          <button type="button" aria-label={t.close} title={t.close} onClick={onClose}>
             <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
               <path d="M5 5l14 14M19 5L5 19" />
             </svg>

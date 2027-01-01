@@ -25,10 +25,10 @@ type Props = {
   address: string;
   language: Language;
   open: (value: string) => void;
-  close: () => void;
+  leave: () => void;
 };
 
-export function AddressCard({ address, language, open, close }: Props) {
+export function AddressCard({ address, language, open, leave }: Props) {
   const t = translations[language];
   const { amount, date, usdShort } = formats[language];
   const { prices } = useFeed();
@@ -100,17 +100,13 @@ export function AddressCard({ address, language, open, close }: Props) {
                 <div className="card-party">
                   <span>{t.directions[tx.direction]}</span>
                   {tx.counterparty && (
-                    <button
-                      type="button"
-                      className="address"
-                      onClick={() => open(tx.counterparty!.toLowerCase())}
-                    >
+                    <span className="address">
                       <AddressName
                         address={tx.counterparty}
                         side={tx.direction === "outgoing" ? "to" : "from"}
                         language={language}
                       />
-                    </button>
+                    </span>
                   )}
                   {tx.failed && <b>{t.failed}</b>}
                 </div>
@@ -154,7 +150,7 @@ export function AddressCard({ address, language, open, close }: Props) {
         className="card-all"
         href={addressPath(language, address)}
         transitionTypes={["forward"]}
-        onClick={close}
+        onClick={leave}
       >
         {t.fullHistory} <span aria-hidden="true">→</span>
       </Link>

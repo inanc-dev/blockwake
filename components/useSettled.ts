@@ -2,29 +2,26 @@
 
 import { useEffect, useState, type RefObject } from "react";
 
-const SETTLE_TIME = 1_500;
+const TAP_TIME = 1_500;
 
-// keeps the old value while the mouse moves or a finger taps, so that nothing shifts under a click
-export function useSettled<T>(value: T, ref: RefObject<HTMLElement | null>) {
-  const [moving, setMoving] = useState(false);
-  const [held, setHeld] = useState(value);
+// keeps the old items while the mouse is over the list, so that nothing shifts under a click
+export function useSettled<T>(items: T[], ref: RefObject<HTMLElement | null>) {
+  const [holding, setHolding] = useState(false);
+  const [held, setHeld] = useState(items);
 
   useEffect(() => {
     const element = ref.current;
     if (!element) return;
     let timer: ReturnType<typeof setTimeout>;
-    const settle = () => {
-      clearTimeout(timer);
-      setMoving(false);
-    };
+    const release = () => setHolding(false);
     const hold = (e: PointerEvent) => {
-      if (e.type === "pointermove" && e.pointerType !== "mouse") return;
+      if (e.pointerType !== "mouse" && e.type !== "pointerdown") return;
       clearTimeout(timer);
-      timer = setTimeout(settle, SETTLE_TIME);
-      setMoving(true);
+      if (e.pointerType !== "mouse") timer = setTimeout(release, TAP_TIME);
+      setHolding(true);
     };
     const leave = (e: PointerEvent) => {
-      if (e.pointerType === "mouse") settle();
+      if (e.pointerType === "mouse") release();
     };
     element.addEventListener("pointermove", hold);
     element.addEventListener("pointerdown", hold);
@@ -37,6 +34,7 @@ export function useSettled<T>(value: T, ref: RefObject<HTMLElement | null>) {
     };
   }, [ref]);
 
-  if (!moving && held !== value) setHeld(value);
-  return moving ? held : value;
+  const waiting = holding && held.length > 0;
+  if (!waiting && held !== items) setHeld(items);
+  return waiting ? held : items;
 }
