@@ -39,6 +39,23 @@ html[data-switching-language]::view-transition-new(topbar) {
   animation: 320ms ease both fade-in;
 }
 
+html[data-switching-language] .languages {
+  view-transition-name: languages;
+}
+
+::view-transition-group(languages) {
+  animation: none;
+  z-index: 12;
+}
+
+::view-transition-old(languages) {
+  display: none;
+}
+
+::view-transition-new(languages) {
+  animation: none;
+}
+
 ::view-transition-old(.fade),
 ::view-transition-new(.fade) {
   animation-duration: 320ms;

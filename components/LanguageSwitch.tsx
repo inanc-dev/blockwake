@@ -1,6 +1,7 @@
 "use client";
 
 import { usePathname, useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
 import { LANGUAGE_COOKIE, LANGUAGES, translations, type Language } from "@/lib/i18n";
 import { translatePath } from "@/lib/paths";
 
@@ -10,8 +11,11 @@ const NAMES: Record<Language, string> = { tr: "Türkçe", en: "English" };
 export function LanguageSwitch({ language }: { language: Language }) {
   const router = useRouter();
   const path = usePathname();
+  const [picked, setPicked] = useState(language);
+  useEffect(() => setPicked(language), [language]);
+  const other = LANGUAGES.find((option) => option !== language)!;
   const select = (next: Language) => {
-    if (next === language) return;
+    setPicked(next);
     document.cookie = `${LANGUAGE_COOKIE}=${next}; path=/; max-age=31536000; samesite=lax`;
     const root = document.documentElement;
     root.dataset.switchingLanguage = "";
@@ -22,20 +26,19 @@ export function LanguageSwitch({ language }: { language: Language }) {
   };
 
   return (
-    <div className="languages" role="group" aria-label={translations[language].languageChoice}>
+    <button
+      type="button"
+      className="languages"
+      aria-label={`${translations[language].languageChoice}: ${NAMES[language]}`}
+      title={NAMES[other]}
+      style={{ "--picked": LANGUAGES.indexOf(picked) } as React.CSSProperties}
+      onClick={() => select(other)}
+    >
       {LANGUAGES.map((option) => (
-        <button
-          key={option}
-          type="button"
-          lang={option}
-          aria-label={NAMES[option]}
-          title={NAMES[option]}
-          aria-pressed={option === language}
-          onClick={() => select(option)}
-        >
+        <span key={option} lang={option} data-picked={option === picked}>
           {option.toUpperCase()}
-        </button>
+        </span>
       ))}
-    </div>
+    </button>
   );
 }

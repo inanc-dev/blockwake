@@ -6,7 +6,6 @@ import { translations, type Language } from "@/lib/i18n";
 import { addressPath, isSection } from "@/lib/paths";
 import { useCoin } from "./CoinProvider";
 import { useFeed } from "./FeedProvider";
-import { LanguageSwitch } from "./LanguageSwitch";
 import { PriceButton } from "./PriceButton";
 import { useWatchlist } from "./WatchlistProvider";
 
@@ -64,7 +63,7 @@ export function TopBar({ language, paused = false, backToLive }: Props) {
           {onAddresses && <span className="menu-underline" />}
           {unseenCount > 0 && !onAddresses && (
             <span className="badge" aria-label={t.newTransfers(unseenCount)}>
-              {unseenCount > 99 ? "99+" : unseenCount}
+              <span key={unseenCount}>{unseenCount > 99 ? "99+" : unseenCount}</span>
             </span>
           )}
         </Link>
@@ -80,7 +79,6 @@ export function TopBar({ language, paused = false, backToLive }: Props) {
         </svg>
         {t.status[status]}
       </p>
-      <LanguageSwitch language={language} />
     </header>
   );
 }

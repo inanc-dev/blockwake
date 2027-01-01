@@ -1,4 +1,5 @@
 import { translations, type Language } from "@/lib/i18n";
+import { LanguageSwitch } from "./LanguageSwitch";
 
 const SOURCES = [
   { name: "publicnode", url: "https://ethereum-rpc.publicnode.com" },
@@ -10,7 +11,10 @@ export function Footer({ note, language }: { note: string; language: Language })
   const t = translations[language];
   return (
     <footer>
-      <p>{note}</p>
+      <div className="footnote">
+        <p>{note}</p>
+        <LanguageSwitch language={language} />
+      </div>
       <div className="credits">
         <span>
           <strong>Blockwake</strong>{" "}
