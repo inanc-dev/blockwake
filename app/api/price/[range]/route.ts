@@ -1,4 +1,4 @@
-import { getPriceHistory, isPriceRange } from "@/lib/price-history";
+import { getPriceHistory, isChartCoin, isPriceRange } from "@/lib/price-history";
 import { checkRateLimit } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
@@ -8,10 +8,12 @@ export async function GET(request: Request, { params }: { params: Promise<{ rang
   if (limited) return limited;
 
   const { range } = await params;
-  if (!isPriceRange(range)) return Response.json({ error: "invalid-request" }, { status: 400 });
+  const coin = new URL(request.url).searchParams.get("coin") ?? "eth";
+  if (!isPriceRange(range) || !isChartCoin(coin))
+    return Response.json({ error: "invalid-request" }, { status: 400 });
 
   try {
-    return Response.json(await getPriceHistory(range), {
+    return Response.json(await getPriceHistory(coin, range), {
       headers: { "Cache-Control": "public, max-age=60" },
     });
   } catch (error) {

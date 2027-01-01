@@ -2,32 +2,45 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { inEth } from "@/lib/coins";
 import { formats, translations, type Language } from "@/lib/i18n";
 import { findLabel, shorten } from "@/lib/labels";
 import { addressPath } from "@/lib/paths";
 import { parseSearch } from "@/lib/search";
 import { rowSize } from "@/lib/size";
+import { stone } from "@/lib/solids";
 import { AddressName } from "./AddressName";
 import { AlertSettings } from "./AlertSettings";
 import { Amount } from "./Amount";
-import { Backdrop } from "./Backdrop";
+import { Backdrop, Solid } from "./Backdrop";
+import { useCoin } from "./CoinProvider";
 import { CopyButton } from "./CopyButton";
 import { Details, RowButton, useDetails } from "./Details";
+import { useFeed } from "./FeedProvider";
 import { Footer } from "./Footer";
 import { useFlowingList } from "./motion";
 import { PageTransition } from "./PageTransition";
+import { StopWatching } from "./StopWatching";
 import { TopBar } from "./TopBar";
 import { useWatchlist } from "./WatchlistProvider";
+import { animateWatch, WatchlistItem } from "./WatchTransition";
+
+const SAMPLE = "0x6fe39fdf50abe88f41aaf37c8d16d152e6ee7005";
 
 export function Addresses({ language }: { language: Language }) {
   const t = translations[language];
   const { date } = formats[language];
   const router = useRouter();
   const { watchlist, activity, ready, unwatch, markSeen } = useWatchlist();
+  const { prices } = useFeed();
+  const [, setCoin] = useCoin();
   const details = useDetails();
   const [input, setInput] = useState("");
   const [invalid, setInvalid] = useState(false);
+  // shows the stone of an address as soon as it has been pasted
+  const typed = parseSearch(input).address ?? SAMPLE;
+  const gem = useMemo(() => stone(typed), [typed]);
 
   const latestActivity = activity[0]?.hash;
   useEffect(() => {
@@ -35,7 +48,14 @@ export function Addresses({ language }: { language: Language }) {
   }, [latestActivity]);
 
   const listRef = useRef<HTMLOListElement>(null);
-  useFlowingList(listRef, "activity");
+  useFlowingList(listRef, String(watchlist.length));
+  const contentRef = useRef<HTMLDivElement>(null);
+  const stopWatching = (address: string) => {
+    // a shorter page would make the scroll position jump
+    const content = contentRef.current;
+    if (content) content.style.minHeight = `${content.offsetHeight}px`;
+    animateWatch(() => unwatch(address));
+  };
   const party = (address: string | null) => {
     if (!address) return <span className="new-contract">{t.newContract}</span>;
     const name = watchlist.find((w) => w.address === address)?.name;
@@ -54,8 +74,8 @@ export function Addresses({ language }: { language: Language }) {
   return (
     <>
       <PageTransition name="hero" language={language}>
-        <section className="hero compact" aria-label={t.openAddress}>
-          <Backdrop name="blocks" />
+        <section className="hero compact lobby" aria-label={t.openAddress}>
+          <Backdrop scene="vault" solid={gem} />
           <TopBar language={language} />
           <PageTransition name="summary" language={language}>
             <div className="summary">
@@ -101,7 +121,7 @@ export function Addresses({ language }: { language: Language }) {
       </PageTransition>
 
       <PageTransition name="content" language={language}>
-        <div>
+        <div ref={contentRef}>
           <main>
             <section className="ledger">
               <div className="ledger-header">
@@ -111,76 +131,90 @@ export function Addresses({ language }: { language: Language }) {
               {watchlist.length > 0 ? (
                 <ul className="watchlist">
                   {watchlist.map((watched) => (
-                    <li key={watched.address}>
-                      <Link
-                        href={addressPath(language, watched.address)}
-                        transitionTypes={["forward"]}
-                      >
-                        {(watched.name || findLabel(watched.address)) && (
-                          <b>{watched.name || findLabel(watched.address)}</b>
-                        )}
-                        <span className="mono">{shorten(watched.address)}</span>
-                      </Link>
-                      <button
-                        type="button"
-                        className="plain"
-                        aria-label={`${t.stopWatching}: ${watched.name || watched.address}`}
-                        onClick={() => unwatch(watched.address)}
-                      >
-                        {t.stopWatching}
-                      </button>
-                    </li>
+                    <WatchlistItem key={watched.address}>
+                      <li>
+                        <Link
+                          href={addressPath(language, watched.address)}
+                          transitionTypes={["forward"]}
+                          onClick={() => watched.coin && setCoin(watched.coin)}
+                        >
+                          <Solid drawing={stone(watched.address)} />
+                          <span className="watched">
+                            {(watched.name || findLabel(watched.address)) && (
+                              <b>{watched.name || findLabel(watched.address)}</b>
+                            )}
+                            <span className="mono">{shorten(watched.address)}</span>
+                          </span>
+                        </Link>
+                        <StopWatching
+                          name={
+                            watched.name || findLabel(watched.address) || shorten(watched.address)
+                          }
+                          language={language}
+                          onStop={() => stopWatching(watched.address)}
+                        />
+                      </li>
+                    </WatchlistItem>
                   ))}
                 </ul>
               ) : (
-                ready && <p className="empty">{t.emptyWatchlist}</p>
+                ready && (
+                  <WatchlistItem>
+                    <p className="empty">{t.emptyWatchlist}</p>
+                  </WatchlistItem>
+                )
               )}
             </section>
 
             {watchlist.length > 0 && (
-              <section className="ledger">
-                <div className="ledger-header">
-                  <h2>{t.recentActivity}</h2>
-                </div>
-                {activity.length > 0 ? (
-                  <ol className="rows" ref={listRef}>
-                    {activity.map((item) => (
-                      <li
-                        key={item.address + item.hash}
-                        data-key={item.address + item.hash}
-                        {...rowSize(item.eth)}
-                      >
-                        <Amount
-                          eth={item.eth}
-                          language={language}
-                          direction={item.incoming ? "incoming" : "outgoing"}
-                        />
-                        <div className="parties">
-                          {party(item.incoming ? item.counterparty : item.address)}
-                          <span className="arrow" aria-hidden="true">
-                            →
-                          </span>
-                          {party(item.incoming ? item.address : item.counterparty)}
-                        </div>
-                        <p className="row-meta">
-                          <time dateTime={new Date(item.timestamp * 1000).toISOString()}>
-                            {date.format(item.timestamp * 1000)}
-                          </time>
-                        </p>
-                        <CopyButton value={item.hash} label={t.copyHash} language={language}>
-                          {t.hash}
-                        </CopyButton>
-                        <RowButton language={language} open={() => details.open(item.hash)} />
-                      </li>
-                    ))}
-                  </ol>
-                ) : (
-                  <p className="empty">{t.noActivity}</p>
-                )}
-              </section>
+              <WatchlistItem>
+                <section className="ledger">
+                  <div className="ledger-header">
+                    <h2>{t.recentActivity}</h2>
+                  </div>
+                  {activity.length > 0 ? (
+                    <ol className="rows" ref={listRef}>
+                      {activity.map((item) => (
+                        <li
+                          key={item.address + item.key}
+                          data-key={item.address + item.key}
+                          {...rowSize(inEth(item.amount, item.coin, prices))}
+                        >
+                          <Amount
+                            value={item.amount}
+                            coin={item.coin}
+                            language={language}
+                            direction={item.incoming ? "incoming" : "outgoing"}
+                          />
+                          <div className="parties">
+                            {party(item.incoming ? item.counterparty : item.address)}
+                            <span className="arrow" aria-hidden="true">
+                              →
+                            </span>
+                            {party(item.incoming ? item.address : item.counterparty)}
+                          </div>
+                          <p className="row-meta">
+                            <time dateTime={new Date(item.timestamp * 1000).toISOString()}>
+                              {date.format(item.timestamp * 1000)}
+                            </time>
+                          </p>
+                          <CopyButton value={item.hash} label={t.copyHash} language={language}>
+                            {t.hash}
+                          </CopyButton>
+                          <RowButton language={language} open={() => details.open(item.hash)} />
+                        </li>
+                      ))}
+                    </ol>
+                  ) : (
+                    <p className="empty">{t.noActivity}</p>
+                  )}
+                </section>
+              </WatchlistItem>
             )}
           </main>
-          <Footer note={t.watchlistNote} language={language} />
+          <WatchlistItem>
+            <Footer note={t.watchlistNote} language={language} />
+          </WatchlistItem>
         </div>
       </PageTransition>
 

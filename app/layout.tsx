@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Martian_Mono, Montserrat } from "next/font/google";
+import { CoinProvider } from "@/components/CoinProvider";
 import { FeedProvider } from "@/components/FeedProvider";
 import { WatchlistProvider } from "@/components/WatchlistProvider";
 import { detectLanguage } from "@/lib/detect-language";
@@ -36,7 +37,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     <html lang={language} className={`${montserrat.variable} ${martianMono.variable}`}>
       <body>
         <FeedProvider>
-          <WatchlistProvider language={language}>{children}</WatchlistProvider>
+          <CoinProvider>
+            <WatchlistProvider language={language}>{children}</WatchlistProvider>
+          </CoinProvider>
         </FeedProvider>
       </body>
     </html>

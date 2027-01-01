@@ -83,6 +83,25 @@ html[data-switching-language]::view-transition-new(topbar) {
   --shift: -4rem;
 }
 
+::view-transition-old(.swap),
+::view-transition-new(.swap) {
+  height: 100%;
+  object-fit: none;
+  overflow: visible;
+}
+
+::view-transition-old(.swap) {
+  animation:
+    160ms ease-in both fade-out,
+    450ms cubic-bezier(0.3, 0.7, 0.1, 1) both rise-out;
+}
+
+::view-transition-new(.swap) {
+  animation:
+    300ms ease-out 60ms both fade-in,
+    450ms cubic-bezier(0.3, 0.7, 0.1, 1) both rise-in;
+}
+
 @keyframes fade-out {
   to {
     opacity: 0;
@@ -92,6 +111,18 @@ html[data-switching-language]::view-transition-new(topbar) {
 @keyframes fade-in {
   from {
     opacity: 0;
+  }
+}
+
+@keyframes rise-out {
+  to {
+    translate: 0 -0.6rem;
+  }
+}
+
+@keyframes rise-in {
+  from {
+    translate: 0 0.6rem;
   }
 }
 

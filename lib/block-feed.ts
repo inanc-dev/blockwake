@@ -1,6 +1,7 @@
 import { fetchBlock } from "./block";
 import { ethClient } from "./eth";
-import { getEthPrice } from "./eth-price";
+import { COINS, type Prices } from "./coins";
+import { getPrices } from "./prices";
 import type { Block, FeedMessage } from "./types";
 
 const POLL_INTERVAL = 4_000;
@@ -17,12 +18,12 @@ class BlockFeed {
   private timer: ReturnType<typeof setTimeout> | null = null;
   private running = false;
   private failures = 0;
-  private ethUsd: number | null = null;
+  private prices: Prices = {};
 
   subscribe(listener: Listener) {
     this.listeners.add(listener);
+    if (Object.keys(this.prices).length) listener({ type: "prices", prices: this.prices });
     if (this.blocks.length) listener({ type: "blocks", blocks: this.blocks });
-    if (this.ethUsd !== null) listener({ type: "price", ethUsd: this.ethUsd });
     if (this.failures >= 3) listener({ type: "source", healthy: false });
     if (!this.running && !this.timer) void this.poll();
 
@@ -43,7 +44,7 @@ class BlockFeed {
     this.timer = null;
     this.running = true;
     try {
-      await Promise.all([this.fetchNewBlocks(), this.refreshPrice()]);
+      await Promise.all([this.fetchNewBlocks(), this.refreshPrices()]);
       if (this.failures >= 3) this.broadcast({ type: "source", healthy: true });
       this.failures = 0;
     } catch (error) {
@@ -58,11 +59,11 @@ class BlockFeed {
     }
   }
 
-  private async refreshPrice() {
-    const price = await getEthPrice();
-    if (price === null || price === this.ethUsd) return;
-    this.ethUsd = price;
-    this.broadcast({ type: "price", ethUsd: price });
+  private async refreshPrices() {
+    const prices = { ...this.prices, ...(await getPrices()) };
+    if (COINS.every((coin) => prices[coin] === this.prices[coin])) return;
+    this.prices = prices;
+    this.broadcast({ type: "prices", prices });
   }
 
   private async fetchNewBlocks() {

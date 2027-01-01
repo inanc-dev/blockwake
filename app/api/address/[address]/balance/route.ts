@@ -1,5 +1,5 @@
 import { isAddress } from "viem";
-import { getBalance } from "@/lib/balance";
+import { getBalances } from "@/lib/balances";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { chargeTo } from "@/lib/rpc-budget";
 import type { BalanceResponse } from "@/lib/types";
@@ -17,5 +17,5 @@ async function respond(request: Request, { params }: Context) {
 
   const address = (await params).address.toLowerCase();
   if (!isAddress(address)) return Response.json({ error: "invalid-request" }, { status: 400 });
-  return Response.json({ balance: await getBalance(address) } satisfies BalanceResponse);
+  return Response.json({ balances: await getBalances(address) } satisfies BalanceResponse);
 }

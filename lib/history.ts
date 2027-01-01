@@ -1,5 +1,6 @@
-import { formatEther } from "viem";
+import { formatUnits } from "viem";
 import { createCache } from "./cache";
+import { addKeys, TOKENS, type Coin } from "./coins";
 import { lookupClient } from "./eth";
 import type { HistoryEntry, HistoryResponse } from "./types";
 
@@ -20,13 +21,14 @@ type RawTransaction = {
   to: string;
   contractAddress: string;
   value: string;
-  isError: string;
+  isError?: string;
   methodId?: string;
   functionName?: string;
 };
 
 export type HistoryQuery = {
   address: string;
+  coin: Coin;
   page: number;
   size: number;
   until: number;
@@ -42,8 +44,9 @@ async function waitTurn() {
   await new Promise((r) => setTimeout(r, slot - now));
 }
 
-function convert(raw: RawTransaction, address: string): HistoryEntry {
+function convert(raw: RawTransaction, address: string, coin: Coin): Omit<HistoryEntry, "key"> {
   const to = raw.to || raw.contractAddress || null;
+  const decimals = coin === "eth" ? 18 : TOKENS[coin].decimals;
   const outgoing = raw.from.toLowerCase() === address;
   const incoming = to?.toLowerCase() === address;
   const selector = raw.methodId && raw.methodId !== "0x" ? raw.methodId : null;
@@ -52,25 +55,26 @@ function convert(raw: RawTransaction, address: string): HistoryEntry {
     direction: outgoing && incoming ? "self" : outgoing ? "outgoing" : "incoming",
     counterparty: outgoing ? to : raw.from,
     createsContract: !raw.to,
-    eth: Number(formatEther(BigInt(raw.value))),
+    amount: Number(formatUnits(BigInt(raw.value), decimals)),
     method: raw.functionName?.split("(")[0] || selector,
     failed: raw.isError === "1",
     timestamp: Number(raw.timeStamp),
   };
 }
 
-const cached = createCache<Omit<HistoryResponse, "balance">>(20_000);
+const cached = createCache<Omit<HistoryResponse, "balances">>(20_000);
 
 export const getHistory = (query: HistoryQuery) => cached(JSON.stringify(query), () => load(query));
 
-async function load({ address, page, size, until, oldestFirst }: HistoryQuery) {
+async function load({ address, coin, page, size, until, oldestFirst }: HistoryQuery) {
   // with a fixed endblock the API serves a stale cached response
   const endBlock = until || Number(await lookupClient.getBlockNumber().catch(() => 999_999_999n));
 
   const url = new URL(SOURCE);
   const query = {
     module: "account",
-    action: "txlist",
+    action: coin === "eth" ? "txlist" : "tokentx",
+    ...(coin !== "eth" && { contractaddress: TOKENS[coin].contract }),
     address,
     startblock: "0",
     endblock: String(endBlock),
@@ -90,9 +94,15 @@ async function load({ address, page, size, until, oldestFirst }: HistoryQuery) {
 
   const hasNext = result.length === size && (page + 1) * size <= MAX_HISTORY;
   return {
-    transactions: result.map((tx) => convert(tx, address)),
+    transactions: addKeys(
+      result
+        // empty token transfers are spam that imitates known addresses
+        .filter((tx) => coin === "eth" || tx.value !== "0")
+        .map((tx) => convert(tx, address, coin)),
+      coin,
+    ),
     next: hasNext
-      ? `page=${page + 1}&size=${size}&until=${endBlock}${oldestFirst ? "&order=oldest" : ""}`
+      ? `coin=${coin}&page=${page + 1}&size=${size}&until=${endBlock}${oldestFirst ? "&order=oldest" : ""}`
       : null,
   };
 }

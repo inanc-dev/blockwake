@@ -3,11 +3,13 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { COINS, isDust, SYMBOLS, transfersOf, type Coin } from "@/lib/coins";
 import { formats, translations, type Language } from "@/lib/i18n";
 import { addressName } from "@/lib/labels";
 import { notify } from "@/lib/notification";
 import { addressPath } from "@/lib/paths";
 import { playSound, prepareSound, type SoundKind } from "@/lib/sound";
+import { useCoin } from "./CoinProvider";
 import { useFeed } from "./FeedProvider";
 
 const STORAGE_KEY = "blockwake-watchlist";
@@ -16,16 +18,19 @@ const MAX_NOTIFICATION_AGE = 120;
 const MAX_SEPARATE_NOTIFICATIONS = 3;
 const TOAST_DURATION = 10_000;
 
-type WatchedAddress = { address: string; name: string; addedAt: number };
+// addresses saved before tokens were added have no coin
+type WatchedAddress = { address: string; name: string; addedAt: number; coin?: Coin };
 type Activity = {
+  key: string;
   hash: string;
   address: string;
   counterparty: string | null;
   incoming: boolean;
-  eth: number;
+  coin: Coin;
+  amount: number;
   timestamp: number;
 };
-type Alert = { title: string; body: string; tag: string; path: string };
+type Alert = { title: string; body: string; tag: string; path: string; coin?: Coin };
 type Store = {
   watchlist: WatchedAddress[];
   activity: Activity[];
@@ -39,6 +44,7 @@ type Watchlist = Store & {
   ready: boolean;
   unseenCount: number;
   watch: (address: string, name: string) => void;
+  rename: (address: string, name: string) => void;
   unwatch: (address: string) => void;
   setNotifications: (enabled: boolean) => void;
   setSound: (enabled: boolean) => void;
@@ -53,7 +59,17 @@ export function useWatchlist() {
 
 function parse(raw: string | null): Store {
   try {
-    return { ...EMPTY, ...JSON.parse(raw ?? "{}") };
+    const stored = { ...EMPTY, ...JSON.parse(raw ?? "{}") };
+    // activity saved before tokens were added has only an ETH amount
+    const activity = stored.activity.map(
+      ({ eth, ...item }: Partial<Activity> & { eth?: number }) => ({
+        key: item.hash,
+        coin: "eth",
+        amount: eth,
+        ...item,
+      }),
+    );
+    return { ...stored, activity };
   } catch {
     return EMPTY;
   }
@@ -66,8 +82,9 @@ export function WatchlistProvider({
   language: Language;
   children: React.ReactNode;
 }) {
-  const { blocks } = useFeed();
+  const { blocks, prices } = useFeed();
   const router = useRouter();
+  const [coin, setCoin] = useCoin();
   const [store, setStore] = useState<Store | null>(null);
   const [toasts, setToasts] = useState<Alert[]>([]);
   const handled = useRef(new Set<string>());
@@ -95,26 +112,31 @@ export function WatchlistProvider({
 
   useEffect(() => {
     if (!store?.watchlist.length) return;
-    for (const item of store.activity) handled.current.add(item.address + item.hash);
+    for (const item of store.activity) handled.current.add(item.address + item.key);
 
     const arrived: Activity[] = [];
     for (const b of blocks) {
+      const transfers = COINS.flatMap((coin) =>
+        transfersOf(b, coin).map((tx) => ({ ...tx, coin })),
+      );
       for (const watched of store.watchlist) {
         if (b.timestamp < watched.addedAt) continue;
-        for (const tx of b.transactions) {
+        for (const tx of transfers) {
           const incoming = tx.to === watched.address;
           if (
             (!incoming && tx.from !== watched.address) ||
-            handled.current.has(watched.address + tx.hash)
+            handled.current.has(watched.address + tx.key)
           )
             continue;
-          handled.current.add(watched.address + tx.hash);
+          handled.current.add(watched.address + tx.key);
           arrived.push({
+            key: tx.key,
             hash: tx.hash,
             address: watched.address,
             counterparty: incoming ? tx.from : tx.to,
             incoming,
-            eth: tx.eth,
+            coin: tx.coin,
+            amount: tx.amount,
             timestamp: b.timestamp,
           });
         }
@@ -132,7 +154,9 @@ export function WatchlistProvider({
     );
 
     const fresh = arrived.filter(
-      (item) => Date.now() / 1000 - item.timestamp < MAX_NOTIFICATION_AGE,
+      (item) =>
+        Date.now() / 1000 - item.timestamp < MAX_NOTIFICATION_AGE &&
+        !isDust(item.amount, item.coin, prices),
     );
     if (!fresh.length) return;
     const t = translations[language];
@@ -150,9 +174,13 @@ export function WatchlistProvider({
             title:
               store.watchlist.find((w) => w.address === item.address)?.name ||
               addressName(item.address),
-            body: t.notificationBody(item.incoming, formats[language].amount(item.eth)),
-            tag: item.address + item.hash,
-            path: addressPath(language, item.address),
+            body: t.notificationBody(
+              item.incoming,
+              `${formats[language].rowAmount(item.amount)} ${SYMBOLS[item.coin]}`,
+            ),
+            tag: item.address + item.key,
+            path: `${addressPath(language, item.address)}?coin=${item.coin}`,
+            coin: item.coin,
           }));
 
     setToasts(alerts);
@@ -165,12 +193,15 @@ export function WatchlistProvider({
     if (store.notifications) {
       for (const alert of alerts) {
         notify(alert.title, alert.body, alert.tag, {
-          onClick: () => router.push(alert.path),
+          onClick: () => {
+            if (alert.coin) setCoin(alert.coin);
+            router.push(alert.path);
+          },
           silent: store.sound,
         });
       }
     }
-  }, [blocks, store, language, router]);
+  }, [blocks, prices, store, language, router, setCoin]);
 
   const value = useMemo<Watchlist>(() => {
     const current = store ?? EMPTY;
@@ -179,13 +210,21 @@ export function WatchlistProvider({
     return {
       ...current,
       ready: store !== null,
-      unseenCount: current.activity.filter((item) => item.timestamp > current.seenAt).length,
+      unseenCount: current.activity.filter(
+        (item) => item.timestamp > current.seenAt && !isDust(item.amount, item.coin, prices),
+      ).length,
       watch: (address, name) =>
         update((s) => ({
           watchlist: [
             ...s.watchlist.filter((w) => w.address !== address),
-            { address, name: name.trim(), addedAt: Math.floor(Date.now() / 1000) },
+            { address, name: name.trim(), addedAt: Math.floor(Date.now() / 1000), coin },
           ],
+        })),
+      rename: (address, name) =>
+        update((s) => ({
+          watchlist: s.watchlist.map((w) =>
+            w.address === address ? { ...w, name: name.trim() } : w,
+          ),
         })),
       unwatch: (address) =>
         update((s) => ({
@@ -196,7 +235,7 @@ export function WatchlistProvider({
       setSound: (sound) => update(() => ({ sound })),
       markSeen: () => update((s) => ({ seenAt: s.activity[0]?.timestamp ?? s.seenAt })),
     };
-  }, [store]);
+  }, [store, coin, prices]);
 
   return (
     <WatchlistContext value={value}>
@@ -207,7 +246,10 @@ export function WatchlistProvider({
             key={toast.tag}
             href={toast.path}
             transitionTypes={["forward"]}
-            onClick={() => setToasts([])}
+            onClick={() => {
+              if (toast.coin) setCoin(toast.coin);
+              setToasts([]);
+            }}
           >
             <b>{toast.title}</b>
             <span>{toast.body}</span>

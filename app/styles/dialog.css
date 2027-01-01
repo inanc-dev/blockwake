@@ -373,7 +373,7 @@ html:has(.dialog[open]) {
 .card-list li {
   position: relative;
   display: grid;
-  grid-template-columns: 7.5rem minmax(0, 1fr) auto auto;
+  grid-template-columns: 9rem minmax(0, 1fr) auto auto;
   align-items: center;
   gap: 0 1.25rem;
   min-height: 3.5rem;
@@ -533,4 +533,26 @@ html:has(.dialog[open]) {
   .card-skeleton i {
     animation: none;
   }
+}
+
+.token-transfers {
+  padding: 0;
+  list-style: none;
+}
+
+.token-transfers li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 1rem;
+  padding: 0.5rem 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.token-transfers li > div {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-width: 0;
 }

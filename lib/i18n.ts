@@ -9,7 +9,8 @@ const plural = (n: number, one: string, many: string) => (n === 1 ? one : many);
 
 const tr = {
   title: "Blockwake: canlı Ethereum akışı ve cüzdan takibi",
-  description: "Ethereum'daki ETH transferlerini canlı izle, tutara ve adrese göre filtrele.",
+  description:
+    "Ethereum'daki ETH, USDT, USDC ve WBTC transferlerini canlı izle, tutara ve adrese göre filtrele.",
   languageChoice: "Dil",
   status: {
     live: "Canlı",
@@ -28,9 +29,11 @@ const tr = {
   transactions: "İşlemler",
   block: "Blok",
   waiting: "Son bloklar Ethereum’dan getiriliyor…",
-  moved: (amount: string) => `${amount} ETH taşındı`,
+  coin: "Coin",
+  moved: (amount: string, symbol: string) => `${amount} ${symbol} taşındı`,
   transactionCount: (_n: number, count: string) => `${count} işlem`,
-  largest: (amount: string) => `En büyüğü ${amount} ETH`,
+  transferCount: (_n: number, count: string) => `${count} transfer`,
+  largest: (amount: string, symbol: string) => `En büyüğü ${amount} ${symbol}`,
   baseFee: (gwei: string) => `Taban ücret ${gwei} gwei`,
   secondsAgo: (n: number) => `${n} sn önce`,
   minutesAgo: (n: number) => `${n} dk önce`,
@@ -58,6 +61,8 @@ const tr = {
   statusHeading: "Durum",
   time: "Zaman",
   fee: "İşlem ücreti",
+  movedCoins: "Taşınan coinler",
+  moreTransfers: (n: number) => `ve ${n} transfer daha`,
   movesNoEth: "Bu bir sözleşme çağrısı, doğrudan ETH taşımıyor.",
   transactionStatus: { confirmed: "Onaylandı", failed: "Başarısız", pending: "Onay bekliyor" },
   lookupStatus: {
@@ -81,12 +86,15 @@ const tr = {
   fullHistory: "Tüm geçmişi gör",
   latestTransactions: "Son işlemler",
   emptyBlock: "Bu blok boş, içinde hiç işlem yok.",
-  noTransfers: "Bu blokta doğrudan ETH transferi yok.",
+  noTransfers: (symbol: string) =>
+    symbol === "ETH"
+      ? "Bu blokta doğrudan ETH transferi yok."
+      : `Bu blokta ${symbol} transferi yok.`,
   noLiveMatches: "Bu filtreye uyan işlem yok. Yeni bloklar geldikçe burada belirir.",
   clearFilters: "Filtreleri temizle",
   showMore: (n: number) => `${n} işlem daha göster`,
   footnote:
-    "Gerçekleşen doğrudan ETH transferleri listelenir, başarısız olanlar gösterilmez. Borsa adları, borsaların açıkladığı rezerv adreslerinden ve herkese açık etiketlerden derlendi. Dolar değerleri güncel ETH fiyatıyla hesaplanır.",
+    "Gerçekleşen transferler listelenir, başarısız olanlar gösterilmez. Borsa adları, borsaların açıkladığı rezerv adreslerinden ve herkese açık etiketlerden derlendi. ETH’de yalnızca doğrudan transferler yer alır. Takaslarda aynı paranın ara geçişleri toplama katılmaz. Dolar değerleri güncel fiyatla hesaplanır.",
   dataFrom: "Veri",
   sourceCode: "Kaynak kodu",
 
@@ -104,12 +112,15 @@ const tr = {
   emptyWatchlist: "Henüz takip ettiğin adres yok. Yukarıdan bir adres aç, sonra takip et.",
   watch: "Takip et",
   stopWatching: "Takibi bırak",
+  confirmStop: "Takibi bırak?",
   watching: "Takipte",
   namePlaceholder: "Ad ver (isteğe bağlı)",
+  rename: "Adı değiştir",
+  saveName: "Adı kaydet",
   recentActivity: "Son hareketler",
-  noActivity: "Takip ettiğin adreslerde yeni bir ETH hareketi olunca burada görünür.",
+  noActivity: "Takip ettiğin adreslerde yeni bir hareket olunca burada görünür.",
   watchlistNote:
-    "Takip listesi yalnızca bu tarayıcıda saklanır. Hareketler ve bildirimler site bir sekmede açıkken gelir, şimdilik yalnızca doğrudan ETH transferlerini kapsar. Dolar değerleri güncel ETH fiyatıyla hesaplanır.",
+    "Takip listesi yalnızca bu tarayıcıda saklanır. Hareketler ve bildirimler site bir sekmede açıkken gelir, doğrudan ETH ile USDT, USDC ve WBTC transferlerini kapsar. 1 doların altındaki hareketler listelenir ama uyarı vermez. Dolar değerleri güncel fiyatla hesaplanır.",
   alerts: "Bildirimler",
   desktop: "Masaüstü bildirimi",
   desktopNote: "Başka bir sekmedeyken de haber verir",
@@ -124,19 +135,23 @@ const tr = {
   testSent: "Gönderildi. Görmediysen cihazının bildirim ayarlarına bak.",
   testFailed: "Bu tarayıcı bildirimi göstermedi. Uyarılar yine site içinde görünür.",
   notificationBody: (incoming: boolean, amount: string) =>
-    `${amount} ETH ${incoming ? "geldi" : "gönderildi"}`,
+    `${amount} ${incoming ? "geldi" : "gönderildi"}`,
   notificationBatch: (n: number) => `${n} yeni hareket`,
-  notificationBatchBody: "Takip ettiğin adreslerde yeni ETH hareketleri var.",
+  notificationBatchBody: "Takip ettiğin adreslerde yeni hareketler var.",
   history: "İşlem geçmişi",
   refresh: "Verileri yenile",
   refreshing: "Yenileniyor…",
   refreshFailed: "Yenilenemedi, tekrar dene",
   directions: { incoming: "Gelen", outgoing: "Giden", self: "Kendine" },
-  balance: (amount: string) => `${amount} ETH`,
+  balance: (amount: string, symbol: string) => `${amount} ${symbol}`,
+  otherBalances: "Diğer bakiyeler",
   failed: "Başarısız",
   pending: "Onay bekliyor",
   loadingHistory: "İşlemler getiriliyor…",
-  noHistory: "Bu adresin henüz bir işlemi yok.",
+  noHistory: (symbol: string) =>
+    symbol === "ETH"
+      ? "Bu adresin henüz bir işlemi yok."
+      : `Bu adresin henüz ${symbol} transferi yok.`,
   filter: "Filtrele",
   directionHeading: "Yön",
   sortBy: "Sıralama",
@@ -158,7 +173,7 @@ const tr = {
   noMatches: "Bu filtreye uyan işlem yok.",
   historyError: "İşlem geçmişi alınamadı. Kaynak geçici olarak yanıt vermiyor olabilir.",
   tryAgain: "Tekrar dene",
-  ethPrice: "ETH fiyatı",
+  priceOf: (symbol: string) => `${symbol} fiyatı`,
   priceChart: "Fiyat grafiğini aç",
   priceRange: "Zaman aralığı",
   priceRanges: {
@@ -171,6 +186,7 @@ const tr = {
   highest: "En yüksek",
   volume: "İşlem hacmi",
   priceSource: "Fiyat ve hacim Coinbase’den. Kesik çizgi, dönemin başındaki fiyatı gösterir.",
+  bitcoinChart: "WBTC, Bitcoin’i birebir izlediği için grafik Bitcoin’indir.",
   priceError: "Fiyat geçmişi alınamadı.",
   pageMissing: "Böyle bir sayfa yok",
   pageMissingNote: "Bağlantı eski ya da eksik olabilir.",
@@ -179,12 +195,13 @@ const tr = {
   goToLive: "Canlı akışa git",
   showOlder: "Daha eski işlemleri göster",
   historyNote:
-    "Geçmiş Routescan’den alınır. Token transferleri ve sözleşmelerin kendi içinde yaptığı ETH aktarımları listede yer almaz. Dolar değerleri işlem günündeki değil, güncel ETH fiyatıyla hesaplanır.",
+    "Geçmiş Routescan’den alınır. Sözleşmelerin kendi içinde yaptığı ETH aktarımları listede yer almaz. Dolar değerleri işlem günündeki değil, güncel fiyatla hesaplanır.",
 };
 
 const en: typeof tr = {
   title: "Blockwake: live Ethereum flows and wallet tracking",
-  description: "Watch ETH transfers on Ethereum live, filtered by amount and address.",
+  description:
+    "Watch ETH, USDT, USDC and WBTC transfers on Ethereum live, filtered by amount and address.",
   languageChoice: "Language",
   status: {
     live: "Live",
@@ -203,9 +220,11 @@ const en: typeof tr = {
   transactions: "Transactions",
   block: "Block",
   waiting: "Fetching the latest blocks from Ethereum…",
-  moved: (amount) => `${amount} ETH moved`,
+  coin: "Coin",
+  moved: (amount, symbol) => `${amount} ${symbol} moved`,
+  transferCount: (n, count) => `${count} ${plural(n, "transfer", "transfers")}`,
   transactionCount: (n, count) => `${count} ${plural(n, "transaction", "transactions")}`,
-  largest: (amount) => `Largest ${amount} ETH`,
+  largest: (amount, symbol) => `Largest ${amount} ${symbol}`,
   baseFee: (gwei) => `Base fee ${gwei} gwei`,
   secondsAgo: (n) => `${n} sec ago`,
   minutesAgo: (n) => `${n} min ago`,
@@ -234,6 +253,8 @@ const en: typeof tr = {
   statusHeading: "Status",
   time: "Time",
   fee: "Transaction fee",
+  movedCoins: "Coins moved",
+  moreTransfers: (n) => `and ${n} more ${plural(n, "transfer", "transfers")}`,
   movesNoEth: "This is a contract call, it moves no ETH directly.",
   transactionStatus: { confirmed: "Confirmed", failed: "Failed", pending: "Pending" },
   lookupStatus: {
@@ -258,13 +279,14 @@ const en: typeof tr = {
   fullHistory: "See full history",
   latestTransactions: "Latest transactions",
   emptyBlock: "This block is empty, it has no transactions.",
-  noTransfers: "This block has no direct ETH transfers.",
+  noTransfers: (symbol) =>
+    `This block has no ${symbol === "ETH" ? "direct ETH" : symbol} transfers.`,
   noLiveMatches:
     "No transactions match this filter. Matches will appear here as new blocks arrive.",
   clearFilters: "Clear filters",
   showMore: (n) => `Show ${n} more ${plural(n, "transaction", "transactions")}`,
   footnote:
-    "Successful direct ETH transfers are listed, failed ones are left out. Exchange names come from reserve addresses published by the exchanges and from public labels. Dollar values use the current ETH price.",
+    "Successful transfers are listed, failed ones are left out. Exchange names come from reserve addresses published by the exchanges and from public labels. For ETH only direct transfers are covered. Money that only passes through an address in a swap is not added to the total. Dollar values use the current price.",
   dataFrom: "Data",
   sourceCode: "Source code",
 
@@ -282,12 +304,15 @@ const en: typeof tr = {
   emptyWatchlist: "You are not watching any addresses yet. Open one above, then watch it.",
   watch: "Watch",
   stopWatching: "Stop watching",
+  confirmStop: "Stop watching?",
   watching: "Watching",
   namePlaceholder: "Name (optional)",
+  rename: "Rename",
+  saveName: "Save name",
   recentActivity: "Recent activity",
-  noActivity: "New ETH transfers on the addresses you watch will appear here.",
+  noActivity: "New transfers on the addresses you watch will appear here.",
   watchlistNote:
-    "Your watchlist is stored only in this browser. Activity and notifications arrive while the site is open in a tab, and for now cover direct ETH transfers only. Dollar values use the current ETH price.",
+    "Your watchlist is stored only in this browser. Activity and notifications arrive while the site is open in a tab, and cover direct ETH transfers, USDT, USDC and WBTC. Transfers worth less than $1 are listed without an alert. Dollar values use the current price.",
   alerts: "Alerts",
   desktop: "Desktop notification",
   desktopNote: "Reaches you while you are in another tab",
@@ -301,19 +326,21 @@ const en: typeof tr = {
   testBody: "Notifications work. You will hear from us like this when a watched address moves ETH.",
   testSent: "Sent. If you did not see it, check your system notification settings.",
   testFailed: "This browser did not show the notification. Alerts still appear inside the site.",
-  notificationBody: (incoming, amount) => `${incoming ? "Received" : "Sent"} ${amount} ETH`,
+  notificationBody: (incoming, amount) => `${incoming ? "Received" : "Sent"} ${amount}`,
   notificationBatch: (n) => `${n} new transfers`,
-  notificationBatchBody: "There are new ETH transfers on addresses you watch.",
+  notificationBatchBody: "There are new transfers on addresses you watch.",
   history: "Transaction history",
   refresh: "Refresh data",
   refreshing: "Refreshing…",
   refreshFailed: "Failed, try again",
   directions: { incoming: "In", outgoing: "Out", self: "Self" },
-  balance: (amount) => `${amount} ETH`,
+  balance: (amount, symbol) => `${amount} ${symbol}`,
+  otherBalances: "Other balances",
   failed: "Failed",
   pending: "Pending",
   loadingHistory: "Fetching transactions…",
-  noHistory: "This address has no transactions yet.",
+  noHistory: (symbol) =>
+    `This address has no ${symbol === "ETH" ? "transactions" : symbol + " transfers"} yet.`,
   filter: "Filter",
   directionHeading: "Direction",
   sortBy: "Sort by",
@@ -335,7 +362,7 @@ const en: typeof tr = {
   noMatches: "No transactions match this filter.",
   historyError: "Could not load the history. The source may be temporarily unavailable.",
   tryAgain: "Try again",
-  ethPrice: "ETH price",
+  priceOf: (symbol) => `${symbol} price`,
   priceChart: "Open the price chart",
   priceRange: "Time range",
   priceRanges: {
@@ -348,6 +375,7 @@ const en: typeof tr = {
   highest: "High",
   volume: "Volume",
   priceSource: "Price and volume from Coinbase. The dashed line marks the price at the start.",
+  bitcoinChart: "WBTC tracks Bitcoin one to one, so the chart shows Bitcoin.",
   priceError: "Could not load the price history.",
   pageMissing: "This page does not exist",
   pageMissingNote: "The link may be old or incomplete.",
@@ -356,7 +384,7 @@ const en: typeof tr = {
   goToLive: "Go to the live feed",
   showOlder: "Show older transactions",
   historyNote:
-    "History comes from Routescan. Token transfers and ETH moved inside contracts are not listed. Dollar values use the current ETH price, not the price on the day.",
+    "History comes from Routescan. ETH moved inside contracts is not listed. Dollar values use the current price, not the price on the day.",
 };
 
 export const translations: Record<Language, typeof tr> = { tr, en };

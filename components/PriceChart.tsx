@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import {
   nearestPoint,
   priceChange,
@@ -10,7 +10,7 @@ import {
   withLivePrice,
 } from "@/lib/chart";
 import { formats, translations, type Language } from "@/lib/i18n";
-import type { PriceRange } from "@/lib/types";
+import type { ChartCoin, PriceRange } from "@/lib/types";
 import { AnimatedNumber, useMorph } from "./motion";
 import { usePriceHistory } from "./usePriceHistory";
 
@@ -21,14 +21,20 @@ const TOP = 12;
 const BOTTOM = 78;
 const TIME_LABELS = [0, 0.25, 0.5, 0.75, 1];
 
-export function PriceChart({ price, language }: { price: number; language: Language }) {
+type Props = { coin: ChartCoin; price: number; language: Language };
+
+export function PriceChart({ coin, price, language }: Props) {
   const t = translations[language];
   const { usd, usdShort, percent, date, day, tick, integer } = formats[language];
   const [range, setRange] = useState<PriceRange>("day");
   const [pointer, setPointer] = useState<number | null>(null);
-  const { loaded, failed, retry } = usePriceHistory(range);
+  const { loaded, failed, retry } = usePriceHistory(coin, range);
 
-  const history = loaded && withLivePrice(loaded.history, price, Date.now() / 1000);
+  // reading the clock on every render would restart the animation forever
+  const history = useMemo(
+    () => loaded && withLivePrice(loaded.history, price, Date.now() / 1000),
+    [loaded, price],
+  );
   const points = history?.points ?? [];
   const prices = points.map((p) => p[1]);
   const [min, max] = [Math.min(...prices), Math.max(...prices)];
@@ -224,11 +230,16 @@ export function PriceChart({ price, language }: { price: number; language: Langu
           </div>
           <div className="price-volume">
             <dt>{t.volume}</dt>
-            <dd>{integer.format(Math.round(bars!.reduce((a, b) => a + b, 0)))} ETH</dd>
+            <dd>
+              {integer.format(Math.round(bars!.reduce((a, b) => a + b, 0)))}{" "}
+              {coin === "wbtc" ? "BTC" : "ETH"}
+            </dd>
           </div>
         </dl>
       )}
-      <p className="price-source">{t.priceSource}</p>
+      <p className="price-source">
+        {t.priceSource} {coin === "wbtc" && t.bitcoinChart}
+      </p>
     </div>
   );
 }

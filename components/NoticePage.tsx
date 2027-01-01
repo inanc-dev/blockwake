@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { translations, type Language } from "@/lib/i18n";
+import { SOLIDS } from "@/lib/solids";
 import { Backdrop } from "./Backdrop";
 import { PageTransition } from "./PageTransition";
 import { TopBar } from "./TopBar";
@@ -15,7 +16,7 @@ export function NoticePage({ title, note, language, tryAgain }: Props) {
       <title>{`${title} | Blockwake`}</title>
       <PageTransition name="hero" language={language}>
         <section className="hero notice-page">
-          <Backdrop name="crystal" />
+          <Backdrop scene="eth" solid={SOLIDS.eth} />
           <TopBar language={language} />
           <PageTransition name="summary" language={language}>
             <div className="summary">

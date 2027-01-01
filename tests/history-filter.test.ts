@@ -12,19 +12,23 @@ import {
 } from "../lib/history-filter";
 import type { HistoryEntry } from "../lib/types";
 
-const entry = (eth: number, direction: HistoryEntry["direction"] = "incoming"): HistoryEntry => ({
-  hash: `0x${eth}`,
+const entry = (
+  amount: number,
+  direction: HistoryEntry["direction"] = "incoming",
+): HistoryEntry => ({
+  key: `0x${amount}`,
+  hash: `0x${amount}`,
   direction,
   counterparty: null,
   createsContract: false,
-  eth,
+  amount,
   method: null,
   failed: false,
   timestamp: 0,
 });
 const filter = (changes: Partial<HistoryFilter>) => ({ ...DEFAULT_FILTER, ...changes });
 const apply = (entries: HistoryEntry[], changes: Partial<HistoryFilter>) =>
-  applyFilter(entries, filter(changes), "en").map((e) => e.eth);
+  applyFilter(entries, filter(changes), "en").map((e) => e.amount);
 
 test("reads thousands separators according to the language", () => {
   assert.equal(parseAmount("1.000", "tr"), 1000);

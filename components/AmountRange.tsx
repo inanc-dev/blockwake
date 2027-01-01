@@ -9,12 +9,13 @@ const SMALLEST = 0.0001;
 
 type Props = {
   amounts: number[];
+  symbol: string;
   filter: HistoryFilter;
   onChange: (filter: Partial<HistoryFilter>) => void;
   language: Language;
 };
 
-export function AmountRange({ amounts, filter, onChange, language }: Props) {
+export function AmountRange({ amounts, symbol, filter, onChange, language }: Props) {
   const t = translations[language];
   const { rowAmount, rounded } = formats[language];
   const { invalid } = parseRange(filter, language);
@@ -112,7 +113,7 @@ export function AmountRange({ amounts, filter, onChange, language }: Props) {
               maxLength={16}
               onChange={(e) => onChange({ [field]: e.target.value.replace(/[^\d.,]/g, "") })}
             />
-            <small>ETH</small>
+            <small>{symbol}</small>
           </label>
         ))}
       </div>

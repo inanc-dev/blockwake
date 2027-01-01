@@ -1,13 +1,15 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { addKeys, transfersOf, type Balances, type Coin } from "@/lib/coins";
 import type { BalanceResponse, Block, HistoryEntry, HistoryResponse } from "@/lib/types";
 import { useFeed } from "./FeedProvider";
 
 const FALLBACK_POLL = 5 * 60_000;
 const MIN_SPIN = 600;
-const FIRST_PAGE = "page=1";
-const WIDE_PAGE = "page=1&size=1000";
+const WIDE = "&size=1000";
+
+type List = { coin: Coin; oldestFirst: boolean; entries: HistoryEntry[] };
 
 async function fetchJson<T>(path: string, signal?: AbortSignal) {
   const response = await fetch(path, { signal });
@@ -16,45 +18,54 @@ async function fetchJson<T>(path: string, signal?: AbortSignal) {
 }
 
 function merge(before: HistoryEntry[], after: HistoryEntry[]) {
-  const seen = new Set(before.map((tx) => tx.hash));
-  return [...before, ...after.filter((tx) => !seen.has(tx.hash))];
+  const seen = new Set(before.map((tx) => tx.key));
+  return [...before, ...after.filter((tx) => !seen.has(tx.key))];
 }
 
 const overlaps = (a: HistoryEntry[], b: HistoryEntry[]) => {
-  const seen = new Set(a.map((tx) => tx.hash));
-  return b.some((tx) => seen.has(tx.hash));
+  const seen = new Set(a.map((tx) => tx.key));
+  return b.some((tx) => seen.has(tx.key));
 };
 
-function liveEntries(blocks: Block[], address: string, oldest: number): HistoryEntry[] {
+function liveEntries(blocks: Block[], address: string, coin: Coin, oldest: number): HistoryEntry[] {
   return blocks
     .filter((b) => b.timestamp >= oldest)
-    .flatMap((b) =>
-      b.transactions
+    .flatMap((b) => {
+      const entries = transfersOf(b, coin)
         .filter((tx) => tx.from === address || tx.to === address)
         .reverse()
-        .map((tx): HistoryEntry => {
+        .map((tx) => {
           const outgoing = tx.from === address;
           return {
             hash: tx.hash,
-            direction: outgoing && tx.to === address ? "self" : outgoing ? "outgoing" : "incoming",
+            direction: (outgoing && tx.to === address
+              ? "self"
+              : outgoing
+                ? "outgoing"
+                : "incoming") as HistoryEntry["direction"],
             counterparty: outgoing ? tx.to : tx.from,
             createsContract: tx.to === null,
-            eth: tx.eth,
+            amount: tx.amount,
             method: null,
             failed: false,
             timestamp: b.timestamp,
           };
-        }),
-    );
+        });
+      return addKeys(entries, coin);
+    });
 }
 
-export function useHistory(address: string, oldestFirst: boolean, needsFullScan: boolean) {
+export function useHistory(
+  address: string,
+  coin: Coin,
+  oldestFirst: boolean,
+  needsFullScan: boolean,
+) {
   const { blocks } = useFeed();
-  const [list, setList] = useState<HistoryEntry[]>([]);
-  const [listOldestFirst, setListOldestFirst] = useState(false);
+  const [list, setList] = useState<List>({ coin, oldestFirst, entries: [] });
   const [next, setNext] = useState<string | null>(null);
   const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
-  const [balance, setBalance] = useState<number | null>(null);
+  const [balances, setBalances] = useState<Balances | null>(null);
   const [updatedAt, setUpdatedAt] = useState<number | null>(null);
   const [refreshState, setRefreshState] = useState<"idle" | "running" | "failed">("idle");
 
@@ -65,12 +76,12 @@ export function useHistory(address: string, oldestFirst: boolean, needsFullScan:
     latestList.current = list;
   }, [list]);
 
-  const order = oldestFirst ? "&order=oldest" : "";
-  const changing = oldestFirst !== listOldestFirst;
+  const firstPage = `coin=${coin}&page=1${oldestFirst ? "&order=oldest" : ""}`;
+  const changing = oldestFirst !== list.oldestFirst || coin !== list.coin;
 
-  const applyBalance = useCallback((next: number | null) => {
+  const applyBalances = useCallback((next: Balances | null) => {
     if (next === null) return false;
-    setBalance(next);
+    setBalances(next);
     setUpdatedAt(Date.now());
     return true;
   }, []);
@@ -83,50 +94,57 @@ export function useHistory(address: string, oldestFirst: boolean, needsFullScan:
       setStatus("loading");
       try {
         const data = await fetchJson<HistoryResponse>(
-          `/api/address/${address}?${page ?? FIRST_PAGE + order}`,
+          `/api/address/${address}?${page ?? firstPage}`,
           controller.signal,
         );
-        if (!page) applyBalance(data.balance);
-        setList((previous) => merge(page ? previous : [], data.transactions));
-        setListOldestFirst(oldestFirst);
+        if (!page) applyBalances(data.balances);
+        setList((previous) => ({
+          coin,
+          oldestFirst,
+          entries: merge(page && previous.coin === coin ? previous.entries : [], data.transactions),
+        }));
         setNext(data.next);
         setStatus("ready");
       } catch {
         if (!controller.signal.aborted) setStatus("error");
       }
     },
-    [address, oldestFirst, order, applyBalance],
+    [address, coin, oldestFirst, firstPage, applyBalances],
   );
 
   const loadNewer = useCallback(async () => {
     if (oldestFirst) return true;
     try {
-      let data = await fetchJson<HistoryResponse>(`/api/address/${address}?${FIRST_PAGE}`);
-      const previous = latestList.current;
+      let data = await fetchJson<HistoryResponse>(`/api/address/${address}?${firstPage}`);
+      const previous = latestList.current.coin === coin ? latestList.current.entries : [];
       if (previous.length && data.next && !overlaps(previous, data.transactions)) {
         // more than one page has arrived since
-        data = await fetchJson<HistoryResponse>(`/api/address/${address}?${WIDE_PAGE}`);
+        data = await fetchJson<HistoryResponse>(`/api/address/${address}?${firstPage}${WIDE}`);
         if (!overlaps(previous, data.transactions)) {
-          setList(data.transactions);
+          const { transactions } = data;
+          setList((current) =>
+            current.coin === coin ? { ...current, entries: transactions } : current,
+          );
           setNext(data.next);
           return true;
         }
       }
       setList((current) => {
-        const next = merge(data.transactions, current);
-        return next.length === current.length ? current : next;
+        if (current.coin !== coin) return current;
+        const entries = merge(data.transactions, current.entries);
+        return entries.length === current.entries.length ? current : { ...current, entries };
       });
       return true;
     } catch {
       return false;
     }
-  }, [address, oldestFirst]);
+  }, [address, coin, oldestFirst, firstPage]);
 
   const loadBalance = useCallback(
     async (signal?: AbortSignal) => {
       try {
-        const ok = applyBalance(
-          (await fetchJson<BalanceResponse>(`/api/address/${address}/balance`, signal)).balance,
+        const ok = applyBalances(
+          (await fetchJson<BalanceResponse>(`/api/address/${address}/balance`, signal)).balances,
         );
         if (ok) setRefreshState((state) => (state === "failed" ? "idle" : state));
         return ok;
@@ -134,7 +152,7 @@ export function useHistory(address: string, oldestFirst: boolean, needsFullScan:
         return false;
       }
     },
-    [address, applyBalance],
+    [address, applyBalances],
   );
 
   useEffect(() => {
@@ -146,8 +164,8 @@ export function useHistory(address: string, oldestFirst: boolean, needsFullScan:
   useEffect(() => {
     if (!needsFullScan || changing || expanded.current || status !== "ready" || !next) return;
     expanded.current = true;
-    void load(WIDE_PAGE + order);
-  }, [needsFullScan, changing, status, next, order, load]);
+    void load(firstPage + WIDE);
+  }, [needsFullScan, changing, status, next, firstPage, load]);
 
   const latestBlock = blocks[0]?.number;
   useEffect(() => {
@@ -172,21 +190,22 @@ export function useHistory(address: string, oldestFirst: boolean, needsFullScan:
   }, [loadNewer, loadBalance]);
 
   const transactions = useMemo(() => {
-    if (listOldestFirst) return list;
-    const live = liveEntries(blocks, address, list.at(-1)?.timestamp ?? 0);
-    const all = merge(list, live);
-    if (all.length === list.length) return list;
-    const added = all.slice(list.length);
-    return [...added, ...list].sort(
+    const { entries } = list;
+    if (list.oldestFirst) return entries;
+    const live = liveEntries(blocks, address, list.coin, entries.at(-1)?.timestamp ?? 0);
+    const all = merge(entries, live);
+    if (all.length === entries.length) return entries;
+    const added = all.slice(entries.length);
+    return [...added, ...entries].sort(
       (a, b) => (b.timestamp ?? Infinity) - (a.timestamp ?? Infinity),
     );
-  }, [blocks, list, address, listOldestFirst]);
+  }, [blocks, list, address]);
 
   const refresh = async () => {
     setRefreshState("running");
     const [balanceOk, listOk] = await Promise.all([
       loadBalance(),
-      list.length || status === "ready" ? loadNewer() : load(null).then(() => true),
+      list.entries.length || status === "ready" ? loadNewer() : load(null).then(() => true),
       new Promise((r) => setTimeout(r, MIN_SPIN)),
     ]);
     setRefreshState(balanceOk && listOk ? "idle" : "failed");
@@ -194,13 +213,14 @@ export function useHistory(address: string, oldestFirst: boolean, needsFullScan:
 
   return {
     transactions,
-    balance,
+    listedCoin: list.coin,
+    balances,
     status,
     changing,
     updatedAt,
     refreshState,
     refresh,
     hasMore: next !== null,
-    loadMore: () => void load(list.length ? next : null),
+    loadMore: () => void load(list.entries.length && !changing ? next : null),
   };
 }

@@ -1,9 +1,12 @@
 import { formatEther, formatGwei, numberToHex, type Hex } from "viem";
 import { ethClient } from "./eth";
+import { readTokenTransfers, type Log } from "./token-transfers";
 import type { Block } from "./types";
 
+type Receipt = { transactionHash: Hex; status?: Hex; logs: Log[] };
+
 // receipts can lag slightly behind the block
-async function failedHashes(
+async function fetchReceipts(
   number: number,
   attempts: number,
   isEmpty: Promise<boolean>,
@@ -15,13 +18,11 @@ async function failedHashes(
       .request<{
         Method: "eth_getBlockReceipts";
         Parameters: [Hex];
-        ReturnType: { transactionHash: Hex; status?: Hex }[] | null;
+        ReturnType: Receipt[] | null;
       }>({ method: "eth_getBlockReceipts", params: [numberToHex(number)] })
       .catch(() => null);
-    if (receipts?.length) {
-      return new Set(receipts.filter((r) => r.status === "0x0").map((r) => r.transactionHash));
-    }
-    if (await isEmpty) return new Set<Hex>();
+    if (receipts?.length) return receipts;
+    if (await isEmpty) return [];
   }
   return null;
 }
@@ -29,7 +30,11 @@ async function failedHashes(
 export async function fetchBlock(number: number, attempts = 3, client = ethClient) {
   const loading = client.getBlock({ blockNumber: BigInt(number), includeTransactions: true });
   const isEmpty = loading.then((b) => !b.transactions.length);
-  const [b, failed] = await Promise.all([loading, failedHashes(number, attempts, isEmpty, client)]);
+  const [b, receipts] = await Promise.all([
+    loading,
+    fetchReceipts(number, attempts, isEmpty, client),
+  ]);
+  const failed = new Set(receipts?.filter((r) => r.status === "0x0").map((r) => r.transactionHash));
   const block: Block = {
     number,
     hash: b.hash,
@@ -38,7 +43,7 @@ export async function fetchBlock(number: number, attempts = 3, client = ethClien
     transactionCount: b.transactions.length,
     baseFeeGwei: Number(formatGwei(b.baseFeePerGas ?? 0n)),
     transactions: b.transactions
-      .filter((tx) => tx.value > 0n && !failed?.has(tx.hash))
+      .filter((tx) => tx.value > 0n && !failed.has(tx.hash))
       .map((tx) => ({
         hash: tx.hash,
         from: tx.from,
@@ -46,6 +51,7 @@ export async function fetchBlock(number: number, attempts = 3, client = ethClien
         eth: Number(formatEther(tx.value)),
         index: tx.transactionIndex ?? 0,
       })),
+    tokens: readTokenTransfers(receipts?.flatMap((r) => r.logs) ?? []),
   };
-  return { block, receiptsMissing: failed === null };
+  return { block, receiptsMissing: receipts === null };
 }

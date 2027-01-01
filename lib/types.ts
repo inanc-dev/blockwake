@@ -1,8 +1,19 @@
+import type { Balances, Prices, Token } from "./coins";
+
 type Transaction = {
   hash: string;
   from: string;
   to: string | null;
   eth: number;
+  index: number;
+};
+
+export type TokenTransfer = {
+  coin: Token;
+  hash: string;
+  from: string;
+  to: string;
+  amount: number;
   index: number;
 };
 
@@ -14,14 +25,16 @@ export type Block = {
   transactionCount: number;
   baseFeeGwei: number;
   transactions: Transaction[];
+  tokens: TokenTransfer[];
 };
 
 export type HistoryEntry = {
+  key: string;
   hash: string;
   direction: "incoming" | "outgoing" | "self";
   counterparty: string | null;
   createsContract: boolean;
-  eth: number;
+  amount: number;
   method: string | null;
   failed: boolean;
   timestamp: number | null;
@@ -33,6 +46,7 @@ export type TransactionDetail = {
   to: string | null;
   createsContract: boolean;
   contractCall: boolean;
+  tokens: TokenTransfer[];
   eth: number;
   status: "confirmed" | "failed" | "pending";
   fee: number | null;
@@ -40,13 +54,15 @@ export type TransactionDetail = {
   timestamp: number | null;
 };
 
-export type BalanceResponse = { balance: number | null };
+export type BalanceResponse = { balances: Balances | null };
 
 export type HistoryResponse = {
-  balance: number | null;
+  balances: Balances | null;
   transactions: HistoryEntry[];
   next: string | null;
 };
+
+export type ChartCoin = "eth" | "wbtc";
 
 export type PriceRange = "day" | "week" | "month" | "year";
 
@@ -57,5 +73,5 @@ export type PriceHistory = {
 
 export type FeedMessage =
   | { type: "blocks"; blocks: Block[] }
-  | { type: "price"; ethUsd: number }
+  | { type: "prices"; prices: Prices }
   | { type: "source"; healthy: boolean };

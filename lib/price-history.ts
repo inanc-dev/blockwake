@@ -1,7 +1,9 @@
 import { createCache } from "./cache";
-import type { PriceHistory, PriceRange } from "./types";
+import type { ChartCoin, PriceHistory, PriceRange } from "./types";
 
-const CANDLES = "https://api.exchange.coinbase.com/products/ETH-USD/candles";
+const PRODUCTS = "https://api.exchange.coinbase.com/products";
+// Coinbase no longer trades WBTC, its price follows BTC
+const MARKETS: Record<ChartCoin, string> = { eth: "ETH-USD", wbtc: "BTC-USD" };
 // one request returns at most 300 candles, both ends included
 const MAX_STEPS = 299;
 const DAY = 24 * 60 * 60;
@@ -26,22 +28,30 @@ const cached = createCache<PriceHistory>(2 * 60_000);
 
 export const isPriceRange = (value: string): value is PriceRange => Object.hasOwn(RANGES, value);
 
-export const getPriceHistory = (range: PriceRange) => cached(range, () => load(range));
+export const isChartCoin = (value: string): value is ChartCoin => Object.hasOwn(MARKETS, value);
 
-async function fetchCandles(start: number, end: number, step: number): Promise<Candle[]> {
-  const url = `${CANDLES}?granularity=${step}&start=${start}&end=${end}`;
+export const getPriceHistory = (coin: ChartCoin, range: PriceRange) =>
+  cached(`${coin}-${range}`, () => load(coin, range));
+
+async function fetchCandles(
+  coin: ChartCoin,
+  start: number,
+  end: number,
+  step: number,
+): Promise<Candle[]> {
+  const url = `${PRODUCTS}/${MARKETS[coin]}/candles?granularity=${step}&start=${start}&end=${end}`;
   const response = await fetch(url, { signal: AbortSignal.timeout(8_000), cache: "no-store" });
   if (!response.ok) throw new Error(`Coinbase ${response.status}`);
   return response.json();
 }
 
-async function load(range: PriceRange): Promise<PriceHistory> {
+async function load(coin: ChartCoin, range: PriceRange): Promise<PriceHistory> {
   const { length, step } = RANGES[range];
   const now = Math.floor(Date.now() / 1000);
   const requests: Promise<Candle[]>[] = [];
   for (let end = now; end > now - length; end -= MAX_STEPS * step) {
     const start = Math.max(now - length, end - MAX_STEPS * step);
-    requests.push(fetchCandles(start, end, step));
+    requests.push(fetchCandles(coin, start, end, step));
   }
 
   const byTime = new Map((await Promise.all(requests)).flat().map((c) => [c[0], c]));

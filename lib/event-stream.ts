@@ -1,7 +1,7 @@
 import type { Block, FeedMessage } from "./types";
 
 // a client that leaves this many bytes unread is disconnected
-export const MAX_UNSENT = 1_000_000;
+export const MAX_UNSENT = 2_000_000;
 
 const encode = (text: string) => new TextEncoder().encode(text);
 const OPENING = encode('data: {"type":"blocks","blocks":[');

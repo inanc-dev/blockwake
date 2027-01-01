@@ -35,6 +35,7 @@ function rpcResult(method: string, [param]: unknown[], receiptsReady: boolean) {
     return [0, 1].map((index) => ({
       transactionHash: txHash(number, index),
       status: index === 0 ? "0x1" : "0x0",
+      logs: [],
     }));
   }
   return null;

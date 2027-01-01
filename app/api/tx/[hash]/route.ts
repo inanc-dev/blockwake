@@ -7,6 +7,7 @@ import {
 import { lookupClient } from "@/lib/eth";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { chargeTo } from "@/lib/rpc-budget";
+import { readTokenTransfers } from "@/lib/token-transfers";
 import type { TransactionDetail } from "@/lib/types";
 
 export const runtime = "nodejs";
@@ -38,6 +39,7 @@ async function respond(request: Request, { params }: Context) {
       to: tx.to ?? receipt?.contractAddress ?? null,
       createsContract: tx.to === null,
       contractCall: tx.input !== "0x",
+      tokens: readTokenTransfers(receipt?.logs ?? []),
       eth: Number(formatEther(tx.value)),
       status: !receipt ? "pending" : receipt.status === "reverted" ? "failed" : "confirmed",
       fee: receipt ? Number(formatEther(receipt.gasUsed * receipt.effectiveGasPrice)) : null,

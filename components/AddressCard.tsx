@@ -2,14 +2,17 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { SYMBOLS } from "@/lib/coins";
 import { formats, translations, type Language } from "@/lib/i18n";
 import { findLabel } from "@/lib/labels";
 import { addressPath } from "@/lib/paths";
 import type { HistoryResponse } from "@/lib/types";
 import { AddressName } from "./AddressName";
 import { Amount } from "./Amount";
+import { useCoin } from "./CoinProvider";
 import { CopyButton } from "./CopyButton";
 import { useFeed } from "./FeedProvider";
+import { OtherBalances } from "./OtherBalances";
 import { useWatchlist } from "./WatchlistProvider";
 
 const SHOWN = 5;
@@ -24,7 +27,8 @@ type Props = {
 export function AddressCard({ address, language, open, close }: Props) {
   const t = translations[language];
   const { amount, date, usdShort } = formats[language];
-  const { ethUsd } = useFeed();
+  const { prices } = useFeed();
+  const [coin] = useCoin();
   const { watchlist, watch, unwatch } = useWatchlist();
   const watched = watchlist.find((w) => w.address === address);
   const [data, setData] = useState<HistoryResponse | "loading" | "error">("loading");
@@ -33,17 +37,18 @@ export function AddressCard({ address, language, open, close }: Props) {
   useEffect(() => {
     const controller = new AbortController();
     setData("loading");
-    fetch(`/api/address/${address}`, { signal: controller.signal })
+    fetch(`/api/address/${address}?coin=${coin}`, { signal: controller.signal })
       .then(async (response) => setData(response.ok ? await response.json() : "error"))
       .catch(() => {
         if (!controller.signal.aborted) setData("error");
       });
     return () => controller.abort();
-  }, [address, attempt]);
+  }, [address, coin, attempt]);
 
   const name = watched?.name || findLabel(address);
   const loaded = typeof data === "string" ? null : data;
-  const balance = loaded?.balance ?? null;
+  const balances = loaded?.balances ?? null;
+  const price = prices[coin];
 
   return (
     <div className="address-card">
@@ -51,9 +56,12 @@ export function AddressCard({ address, language, open, close }: Props) {
         <div>
           {name && <p className="card-name">{name}</p>}
           <p className="tx-amount">
-            {balance === null ? "\u00a0" : `${amount(balance)} ETH`}{" "}
-            {balance !== null && ethUsd !== null && <small>≈ {usdShort(balance * ethUsd)}</small>}
+            {balances
+              ? t.balance(balances[coin] > 0 ? amount(balances[coin]) : "0", SYMBOLS[coin])
+              : "\u00a0"}{" "}
+            {balances && price !== undefined && <small>≈ {usdShort(balances[coin] * price)}</small>}
           </p>
+          {balances && <OtherBalances balances={balances} language={language} />}
         </div>
         <button
           type="button"
@@ -76,9 +84,10 @@ export function AddressCard({ address, language, open, close }: Props) {
         loaded.transactions.length > 0 ? (
           <ol className="card-list">
             {loaded.transactions.slice(0, SHOWN).map((tx, n) => (
-              <li key={tx.hash} style={{ animationDelay: `${n * 40}ms` }}>
+              <li key={tx.key} style={{ animationDelay: `${n * 40}ms` }}>
                 <Amount
-                  eth={tx.eth}
+                  value={tx.amount}
+                  coin={coin}
                   language={language}
                   direction={tx.direction}
                   failed={tx.failed}
@@ -110,7 +119,7 @@ export function AddressCard({ address, language, open, close }: Props) {
             ))}
           </ol>
         ) : (
-          <p className="muted card-empty">{t.noHistory}</p>
+          <p className="muted card-empty">{t.noHistory(SYMBOLS[coin])}</p>
         )
       ) : data === "error" ? (
         <div className="empty" role="alert">

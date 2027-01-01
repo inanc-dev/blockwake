@@ -75,9 +75,11 @@ export function applyFilter(transactions: HistoryEntry[], f: HistoryFilter, lang
   const matching = transactions.filter(
     (tx) =>
       directionMatches(tx, f.direction) &&
-      amountMatches(tx.eth, range) &&
-      (f.amountOrder !== "asc" || tx.eth > 0),
+      amountMatches(tx.amount, range) &&
+      (f.amountOrder !== "asc" || tx.amount > 0),
   );
   if (!f.amountOrder) return matching;
-  return matching.sort((a, b) => (f.amountOrder === "desc" ? b.eth - a.eth : a.eth - b.eth));
+  return matching.sort((a, b) =>
+    f.amountOrder === "desc" ? b.amount - a.amount : a.amount - b.amount,
+  );
 }
