@@ -151,7 +151,7 @@ export function useFlowingList(ref: RefObject<HTMLOListElement | null>, group: s
     const known = (row: HTMLElement) => before.positions.has(row.dataset.key ?? "");
     const moved = (row: HTMLElement) =>
       before.positions.get(row.dataset.key ?? "") !== row.offsetTop;
-    const lastKnown = rows.findLastIndex(known);
+    const lastKnown = rows.map(known).lastIndexOf(true);
     const added = lastKnown < 0 ? [] : rows.slice(lastKnown + 1);
     for (const [n, row] of added.entries()) {
       if (row.getBoundingClientRect().top > innerHeight * 1.5) break;

@@ -92,6 +92,21 @@ function parse(raw: string | null): Store {
   }
 }
 
+// browsers that block site data throw on any access to localStorage
+function load() {
+  try {
+    return localStorage.getItem(STORAGE_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function save(store: Store) {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(store));
+  } catch {}
+}
+
 export function WatchlistProvider({
   language,
   children,
@@ -116,7 +131,7 @@ export function WatchlistProvider({
   }, [toasts]);
 
   useEffect(() => {
-    setStore(parse(localStorage.getItem(STORAGE_KEY)));
+    setStore(parse(load()));
     const sync = (e: StorageEvent) => {
       if (e.key === STORAGE_KEY) setStore(parse(e.newValue));
     };
@@ -125,7 +140,7 @@ export function WatchlistProvider({
   }, []);
 
   useEffect(() => {
-    if (store) localStorage.setItem(STORAGE_KEY, JSON.stringify(store));
+    if (store) save(store);
   }, [store]);
 
   useEffect(() => {

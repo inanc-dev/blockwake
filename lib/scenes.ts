@@ -68,8 +68,8 @@ type Seen = { outline: Point[]; depth: number; light: number; gloss: number };
 function uncovered(facets: Seen[]) {
   const [columns, rows] = [WIDTH / 2, HEIGHT / 2];
   const covered = new Uint8Array(columns * rows);
-  return facets
-    .toSorted((p, q) => q.depth - p.depth)
+  return [...facets]
+    .sort((p, q) => q.depth - p.depth)
     .filter(({ outline }) => {
       const at = outline.map(([x, y]): Point => [(x + WIDTH / 2) / 2, (HEIGHT / 2 - y) / 2]);
       const [xs, ys] = [at.map((p) => p[0]), at.map((p) => p[1])];

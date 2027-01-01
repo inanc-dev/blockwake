@@ -120,7 +120,7 @@ function draw(...layers: Layer[]): Drawing {
   };
 }
 
-const byDepth = (surfaces: Surface[]) => surfaces.toSorted((a, b) => center(a)[2] - center(b)[2]);
+const byDepth = (surfaces: Surface[]) => [...surfaces].sort((a, b) => center(a)[2] - center(b)[2]);
 
 // a square with its corners cut off
 const CUT = 0.09;
