@@ -36,6 +36,8 @@ const tr = {
   transferCount: (_n: number, count: string) => `${count} transfer`,
   largest: (amount: string, symbol: string) => `En büyüğü ${amount} ${symbol}`,
   baseFee: (gwei: string) => `Taban ücret ${gwei} gwei`,
+  returnedHint:
+    "Bu bloktaki para takas sırasında el değiştirip başladığı adreslere döndü, bu yüzden toplama katılmadı.",
   baseFeeHint: "Bu blokta işlem yapmanın en düşük birim ücreti. Ağ yoğunlaşınca artar.",
   secondsAgo: (n: number) => `${n} sn önce`,
   minutesAgo: (n: number) => `${n} dk önce`,
@@ -244,6 +246,8 @@ const en: typeof tr = {
   transactionCount: (n, count) => `${count} ${plural(n, "transaction", "transactions")}`,
   largest: (amount, symbol) => `Largest ${amount} ${symbol}`,
   baseFee: (gwei) => `Base fee ${gwei} gwei`,
+  returnedHint:
+    "The money in this block changed hands in swaps and went back to where it started, so it is not added to the total.",
   baseFeeHint: "The lowest unit price in this block. It rises when the network is busy.",
   secondsAgo: (n) => `${n} sec ago`,
   minutesAgo: (n) => `${n} min ago`,

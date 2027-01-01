@@ -1,11 +1,12 @@
 "use client";
 
-import { netGains, SYMBOLS, transfersOf } from "@/lib/coins";
+import { netGains, returnedToStart, SYMBOLS, transfersOf } from "@/lib/coins";
 import { formats, translations, type Language } from "@/lib/i18n";
 import type { Block } from "@/lib/types";
 import { Age } from "./Age";
 import { useCoin } from "./CoinProvider";
 import { useFeed } from "./FeedProvider";
+import { Hint } from "./Hint";
 import { AnimatedNumber } from "./motion";
 
 type Props = { block: Block; chosen: boolean; language: Language };
@@ -19,6 +20,7 @@ export function BlockSummary({ block, chosen, language }: Props) {
   const moved = gains.reduce((a, b) => a + b, 0);
   const largest = Math.max(0, ...gains);
   const symbol = SYMBOLS[coin];
+  const movedText = <AnimatedNumber value={moved} format={(n) => t.moved(total(n), symbol)} />;
 
   return (
     <div className="summary">
@@ -29,7 +31,11 @@ export function BlockSummary({ block, chosen, language }: Props) {
       {/* counting from one coin to the next would show an amount that never existed */}
       <div key={coin} className="block-moved">
         <p className="moved">
-          <AnimatedNumber value={moved} format={(n) => t.moved(total(n), symbol)} />
+          {returnedToStart(block, coin) ? (
+            <Hint text={t.returnedHint}>{movedText}</Hint>
+          ) : (
+            movedText
+          )}
         </p>
         <p className="fiat">
           ≈ <AnimatedNumber value={moved * (prices[coin] ?? 0)} format={usdShort} />
@@ -41,12 +47,7 @@ export function BlockSummary({ block, chosen, language }: Props) {
         </span>
         {largest > 0 && <span>{t.largest(total(largest), symbol)}</span>}
         {block.baseFeeGwei > 0 && (
-          <span className="hint" tabIndex={0} aria-describedby="base-fee-hint">
-            {t.baseFee(fee.format(block.baseFeeGwei))}
-            <span id="base-fee-hint" role="tooltip">
-              {t.baseFeeHint}
-            </span>
-          </span>
+          <Hint text={t.baseFeeHint}>{t.baseFee(fee.format(block.baseFeeGwei))}</Hint>
         )}
         <span>
           <Age timestamp={block.timestamp} language={language} />

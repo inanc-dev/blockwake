@@ -45,6 +45,8 @@ export function transfersOf(block: Block, coin: Coin): Transfer[] {
     .map((transfer) => ({ ...transfer, key: `${transfer.hash}-${transfer.index}` }));
 }
 
+const SMALLEST_CHANGE = 5e-9;
+
 // a swap passes the same money through several addresses, so count only what each one keeps
 export function netGains(transfers: Transfer[]) {
   const changes = new Map<string, number>();
@@ -56,11 +58,15 @@ export function netGains(transfers: Transfer[]) {
     add(hash, from, -amount);
     add(hash, to, amount);
   }
-  return [...changes.values()].filter((change) => change > 0);
+  // sums like 0.1 + 0.2 - 0.3 leave a remainder far below the smallest token unit
+  return [...changes.values()].filter((change) => change > SMALLEST_CHANGE);
 }
 
 export const movedIn = (block: Block, coin: Coin) =>
   netGains(transfersOf(block, coin)).reduce((sum, gain) => sum + gain, 0);
+
+export const returnedToStart = (block: Block, coin: Coin) =>
+  coin !== "eth" && transfersOf(block, coin).length > 0 && movedIn(block, coin) === 0;
 
 export function isDust(amount: number, coin: Coin, prices: Prices) {
   const price = prices[coin];

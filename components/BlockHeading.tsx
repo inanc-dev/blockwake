@@ -1,11 +1,12 @@
 "use client";
 
-import { inEth, movedIn, SYMBOLS, type Coin } from "@/lib/coins";
+import { inEth, movedIn, returnedToStart, SYMBOLS, type Coin } from "@/lib/coins";
 import { formats, translations, type Language } from "@/lib/i18n";
 import { fillStyle } from "@/lib/size";
 import type { TransferGroup } from "@/lib/transfer-groups";
 import { Age } from "./Age";
 import { useFeed } from "./FeedProvider";
+import { Hint } from "./Hint";
 
 type Props = {
   group: TransferGroup;
@@ -20,6 +21,7 @@ export function BlockHeading({ group: { block, count }, coin, narrowed, language
   const { integer, total } = formats[language];
   const { prices } = useFeed();
   const moved = movedIn(block, coin);
+  const movedText = `${total(moved)} ${SYMBOLS[coin]}`;
   return (
     <li className="group" data-key={`block-${block.number}`}>
       <button type="button" title={t.showBlockTransactions} onClick={() => select(block.number)}>
@@ -30,7 +32,13 @@ export function BlockHeading({ group: { block, count }, coin, narrowed, language
         </span>
         {!narrowed && (
           <span className="group-total">
-            {total(moved)} {SYMBOLS[coin]}
+            {returnedToStart(block, coin) ? (
+              <Hint text={t.returnedHint} focusable={false}>
+                {movedText}
+              </Hint>
+            ) : (
+              movedText
+            )}
           </span>
         )}
         <span className="group-count">{t.transferCount(count, integer.format(count))}</span>

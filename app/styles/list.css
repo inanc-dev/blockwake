@@ -193,6 +193,17 @@
   color: var(--soft);
 }
 
+/* a tap opens the block, which explains it above */
+@media (hover: none) {
+  .group .hint {
+    text-decoration: none;
+  }
+
+  .group [role="tooltip"] {
+    display: none;
+  }
+}
+
 .group-count {
   min-width: 8.5rem;
   text-align: right;

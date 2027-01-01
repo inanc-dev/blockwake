@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { numberToHex, padHex, type Hex } from "viem";
-import { inEth, isDust, netGains, transfersOf } from "../lib/coins";
+import { inEth, isDust, netGains, returnedToStart, transfersOf } from "../lib/coins";
 import { rowSize } from "../lib/size";
 import { readTokenTransfers, type Log } from "../lib/token-transfers";
 import type { Block } from "../lib/types";
@@ -92,6 +92,31 @@ test("counts money that passes through a swap once", () => {
     "separate payments both count",
   );
   assert.deepEqual(netGains([move("1", "a", "b", 30), move("1", "a", "c", 70)]), [30, 70]);
+});
+
+test("recognises a block whose tokens all went back to where they started", () => {
+  const move = (index: number, from: string, to: string, amount: number) => ({
+    hash: "0x1",
+    index,
+    coin: "wbtc" as const,
+    from,
+    to,
+    amount,
+  });
+  const withTokens = (...tokens: Block["tokens"]): Block => ({
+    number: 1,
+    hash: "0x",
+    parentHash: "0x",
+    timestamp: 0,
+    transactionCount: 1,
+    baseFeeGwei: 0,
+    transactions: [],
+    tokens,
+  });
+  const loop = [move(0, "a", "b", 0.3), move(1, "b", "a", 0.1), move(2, "b", "a", 0.2)];
+  assert.equal(returnedToStart(withTokens(...loop), "wbtc"), true);
+  assert.equal(returnedToStart(withTokens(loop[0]), "wbtc"), false);
+  assert.equal(returnedToStart(withTokens(), "wbtc"), false, "nothing moved");
 });
 
 test("treats less than a dollar as dust", () => {
