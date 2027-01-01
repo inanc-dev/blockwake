@@ -3,9 +3,11 @@
 import { useMemo } from "react";
 import { parseAmount, parseRange, type HistoryFilter } from "@/lib/history-filter";
 import { formats, translations, type Language } from "@/lib/i18n";
+import { useMorph } from "./motion";
 
 const BINS = 28;
 const SMALLEST = 0.0001;
+const BASELINE = 96;
 
 type Props = {
   amounts: number[];
@@ -19,9 +21,11 @@ export function AmountRange({ amounts, filter, onChange, language }: Props) {
   const { rowAmount, rounded } = formats[language];
   const { invalid } = parseRange(filter, language);
 
-  const { low, high, line } = useMemo(() => {
+  const { lowest, highest, heights } = useMemo(() => {
     const filled = amounts.filter((eth) => eth >= SMALLEST);
-    if (!filled.length) return { low: SMALLEST, high: 1, line: "0,100 100,100" };
+    if (!filled.length) {
+      return { lowest: SMALLEST, highest: 1, heights: Array<number>(BINS).fill(100) };
+    }
     const min = filled.reduce((a, b) => Math.min(a, b));
     const max = Math.max(
       filled.reduce((a, b) => Math.max(a, b)),
@@ -33,13 +37,18 @@ export function AmountRange({ amounts, filter, onChange, language }: Props) {
       bins[Math.min(BINS - 1, Math.floor(position * BINS))]++;
     }
     const peak = Math.max(...bins);
-    const points = bins.map((n, i) => {
-      const x = ((i + 0.5) / BINS) * 100;
-      const y = 96 - Math.sqrt(n / peak) * 88;
-      return `${x.toFixed(2)},${y.toFixed(1)}`;
-    });
-    return { low: min, high: max, line: `0,96 ${points.join(" ")} 100,96` };
+    return {
+      lowest: min,
+      highest: max,
+      heights: bins.map((n) => BASELINE - Math.sqrt(n / peak) * 88),
+    };
   }, [amounts]);
+
+  // the scale moves together with the line, so the handles glide instead of jumping
+  const [logLow, logHigh, ...shape] = useMorph([Math.log(lowest), Math.log(highest), ...heights])!;
+  const [low, high] = [Math.exp(logLow), Math.exp(logHigh)];
+  const points = shape.map((y, i) => `${(((i + 0.5) / BINS) * 100).toFixed(2)},${y.toFixed(1)}`);
+  const line = `0,${Math.max(BASELINE, shape[0])} ${points.join(" ")} 100,${Math.max(BASELINE, shape[BINS - 1])}`;
 
   const position = (text: string, fallback: number) => {
     const n = parseAmount(text, language);
@@ -106,7 +115,7 @@ export function AmountRange({ amounts, filter, onChange, language }: Props) {
               type="text"
               inputMode="decimal"
               autoComplete="off"
-              placeholder={rowAmount(field === "min" ? low : high)}
+              placeholder={rowAmount(field === "min" ? lowest : highest)}
               value={filter[field]}
               aria-invalid={invalid}
               maxLength={16}
