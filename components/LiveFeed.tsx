@@ -40,6 +40,7 @@ import { SearchField } from "./SearchField";
 import { Skeleton } from "./Skeleton";
 import { TopBar } from "./TopBar";
 import { TransferRow } from "./TransferRow";
+import { useBlockLink } from "./useBlockLink";
 import { useBlockLookup } from "./useBlockLookup";
 import { useFilter } from "./useFilter";
 import { useSettled } from "./useSettled";
@@ -69,15 +70,42 @@ export function LiveFeed({ language }: { language: Language }) {
   const [selectedNumber, setSelectedNumber] = useState<number | null>(null);
   const [frozen, setFrozen] = useState<Block[] | null>(null);
   const [limit, setLimit] = useState(FIRST_ROWS);
+  // comes first, because closing a linked transaction has to lead back to the block
+  const link = useBlockLink(language, (number, firstLoad) => {
+    const waiting = !firstLoad && pending.current === String(number);
+    if (waiting || (number === selectedNumber && pending.current === null)) return;
+    lookup.cancel();
+    if (number === null || findBlock(number)) return select(number);
+    select(null);
+    pending.current = String(number);
+    setSearch(pending.current);
+    void lookup.open(number);
+  });
   const details = useDetails();
   const ledgerRef = useRef<HTMLElement>(null);
   const listRef = useRef<HTMLOListElement>(null);
   const listedNumber = useFadeOut(selectedNumber, listRef);
   const listedCoin = useFadeOut(coin, listRef);
 
-  const showBlock = (number: number | null) => {
+  // the text in the search field while the block of a link is not shown yet
+  const pending = useRef<string | null>(null);
+  const clearPending = () => {
+    const text = pending.current;
+    pending.current = null;
+    if (text !== null) setSearch((current) => (current === text ? "" : current));
+  };
+
+  const select = (number: number | null) => {
+    const block = findBlock(number);
+    if (block) lookup.keep(block);
+    clearPending();
     setSelectedNumber(number);
     setLimit(FIRST_ROWS);
+  };
+  const showBlock = (number: number | null) => {
+    if (number === null) link.close();
+    else link.open(number);
+    select(number);
   };
   const lookup = useBlockLookup((number) => {
     setSearch("");
@@ -86,12 +114,17 @@ export function LiveFeed({ language }: { language: Language }) {
 
   const list = frozen ?? blocks;
   const findBlock = (number: number | null) =>
-    [...list, lookup.block].find((b) => b?.number === number) ?? null;
+    [...list, ...lookup.blocks].find((b) => b.number === number) ?? null;
   const selected = findBlock(selectedNumber);
   const listed = findBlock(listedNumber);
   const typed = parseSearch(search);
   const notMined = typed.block !== null && blocks.length > 0 && typed.block > blocks[0].number;
-  const lookupStatus = notMined ? "missing" : lookup.status;
+  const mined = blocks.length > 0 && !notMined;
+  const lookupStatus = notMined
+    ? "missing"
+    : mined && lookup.status === "missing"
+      ? "idle"
+      : lookup.status;
   const block = selected ?? list[0];
   const queued = frozen ? blocks.filter((b) => b.number > (frozen[0]?.number ?? 0)).length : 0;
   const query = parseSearch(
@@ -138,8 +171,7 @@ export function LiveFeed({ language }: { language: Language }) {
 
   const clearSearch = () => {
     setSearch("");
-    setSelectedNumber(null);
-    setLimit(FIRST_ROWS);
+    showBlock(null);
   };
   const onDialogClosed = () => {
     const { address, hash } = parseSearch(search);
@@ -161,6 +193,10 @@ export function LiveFeed({ language }: { language: Language }) {
     const { address, hash } = parseSearch(value);
     const full = address ?? hash;
     setSearch(value);
+    if (pending.current !== null) {
+      pending.current = null;
+      link.close();
+    }
     lookup.cancel();
     setLimit(FIRST_ROWS);
     if (full) details.open(full);
