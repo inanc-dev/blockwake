@@ -155,6 +155,13 @@ html[data-switching-language] .languages {
   }
 }
 
+html[data-switching-language="skip"]::view-transition-group(*),
+html[data-switching-language="skip"]::view-transition-old(*),
+html[data-switching-language="skip"]::view-transition-new(*) {
+  animation-duration: 0s !important;
+  animation-delay: 0s !important;
+}
+
 @media (prefers-reduced-motion: reduce) {
   ::view-transition-group(*),
   ::view-transition-old(*),

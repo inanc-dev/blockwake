@@ -6,6 +6,7 @@ import { LANGUAGE_COOKIE, LANGUAGES, translations, type Language } from "@/lib/i
 import { translatePath } from "@/lib/paths";
 
 const TRANSITION_TIMEOUT = 2000;
+const SCROLL_STARTS = ["wheel", "touchmove", "keydown", "pointerdown"];
 const NAMES: Record<Language, string> = { tr: "Türkçe", en: "English" };
 
 export function LanguageSwitch({ language }: { language: Language }) {
@@ -19,7 +20,13 @@ export function LanguageSwitch({ language }: { language: Language }) {
     document.cookie = `${LANGUAGE_COOKIE}=${next}; path=/; max-age=31536000; samesite=lax`;
     const root = document.documentElement;
     root.dataset.switchingLanguage = "";
-    setTimeout(() => delete root.dataset.switchingLanguage, TRANSITION_TIMEOUT);
+    // the page is a still picture during the transition, so scrolling has to end it
+    const skip = () => (root.dataset.switchingLanguage = "skip");
+    for (const event of SCROLL_STARTS) addEventListener(event, skip, { passive: true });
+    setTimeout(() => {
+      for (const event of SCROLL_STARTS) removeEventListener(event, skip);
+      delete root.dataset.switchingLanguage;
+    }, TRANSITION_TIMEOUT);
     const target = translatePath(path, next);
     if (target !== path) router.replace(target, { scroll: false });
     router.refresh();
