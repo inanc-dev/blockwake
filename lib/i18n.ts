@@ -120,6 +120,7 @@ const tr = {
   lookupTitle: "Bir adresin geçmişine bak",
   pasteAddress: "0x… adresini yapıştır",
   open: "Aç",
+  malformedSearch: "Bu geçerli bir adres ya da işlem hash’i değil. Yanlış veya fazla karakter var.",
   invalidAddress: "0x ile başlayan bir adres veya işlem hash’i yapıştır.",
   noWalletNeeded: "Cüzdan bağlaman gerekmez, bu veriler herkese açık.",
   yourWatchlist: "Takip listen",
@@ -332,6 +333,8 @@ const en: typeof tr = {
   lookupTitle: "Look up an address",
   pasteAddress: "Paste a 0x… address",
   open: "Open",
+  malformedSearch:
+    "This is not a valid address or transaction hash. It has a wrong or extra character.",
   invalidAddress: "Paste an address or transaction hash that starts with 0x.",
   noWalletNeeded: "No wallet connection needed, this data is public.",
   yourWatchlist: "Your watchlist",

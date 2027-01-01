@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { parseSearch } from "../lib/search";
+import { isMalformed, parseSearch } from "../lib/search";
 
 const ADDRESS = "0x28c6c06298d514db089934071355e5743bf21d60";
 const HASH = `0x${"ab12".repeat(16)}`;
@@ -42,5 +42,14 @@ test("recognises a block number with or without separators", () => {
   assert.equal(parseSearch("0").block, 0);
   for (const input of ["", "26.75", "1.5", "12345678901", "26752349a"]) {
     assert.equal(parseSearch(input).block, null, input);
+  }
+});
+
+test("recognises text that can never become an address or hash", () => {
+  for (const text of ["0x123xyz", "0X12G", `0x${"a".repeat(65)}`]) {
+    assert.equal(isMalformed(text), true, text);
+  }
+  for (const text of ["", "0x", "0x28c6", "binance", "20000000", ADDRESS, HASH]) {
+    assert.equal(isMalformed(text), false, text);
   }
 });

@@ -19,7 +19,7 @@ import {
 } from "@/lib/history-filter";
 import { formats, translations, type Language } from "@/lib/i18n";
 import { findLabel } from "@/lib/labels";
-import { FIRST_BLOCK, parseSearch } from "@/lib/search";
+import { FIRST_BLOCK, isMalformed, parseSearch } from "@/lib/search";
 import { SOLIDS } from "@/lib/solids";
 import { firstRows, groupByBlock } from "@/lib/transfer-groups";
 import type { Block } from "@/lib/types";
@@ -332,13 +332,15 @@ export function LiveFeed({ language }: { language: Language }) {
               ) : list.length > 0 ? (
                 <EmptyState>
                   <p>
-                    {!listed
-                      ? t.noLiveMatches
-                      : amounts.length
-                        ? t.noMatches
-                        : listed.transactionCount
-                          ? t.noTransfers(SYMBOLS[listedCoin])
-                          : t.emptyBlock}
+                    {isMalformed(search)
+                      ? t.malformedSearch
+                      : !listed
+                        ? t.noLiveMatches
+                        : amounts.length
+                          ? t.noMatches
+                          : listed.transactionCount
+                            ? t.noTransfers(SYMBOLS[listedCoin])
+                            : t.emptyBlock}
                   </p>
                   {(!listed || amounts.length > 0) && (
                     <button type="button" onClick={clearFilters}>
