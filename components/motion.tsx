@@ -106,25 +106,110 @@ const sendSpark = (row: HTMLElement, delay: number) =>
       pseudoElement: "::before",
     });
 
+type Rows = Map<string, { row: HTMLElement; top: number }>;
+type Motion = { fade?: Animation; opacity: number; slide?: Animation; offset: number };
+
+// a slider changes the filter many times a second, so every step continues from what is on screen
+const motions = new WeakMap<HTMLElement, Motion>();
+const progress = (animation?: Animation) => animation?.effect?.getComputedTiming().progress ?? 1;
+const opacityOf = (row: HTMLElement) => {
+  const motion = motions.get(row);
+  return motion ? motion.opacity + (1 - motion.opacity) * progress(motion.fade) : 1;
+};
+const offsetOf = (row: HTMLElement) => {
+  const motion = motions.get(row);
+  return motion ? motion.offset * (1 - progress(motion.slide)) : 0;
+};
+
+function fadeIn(row: HTMLElement, opacity: number) {
+  // starts once the old row in the same place has gone
+  const fade = row.animate([{ opacity }, { opacity: 1 }], {
+    duration: 320,
+    delay: 110,
+    easing: "ease-out",
+    fill: "backwards",
+  });
+  motions.set(row, { fade, opacity, offset: 0 });
+}
+
+function slideFrom(row: HTMLElement, offset: number) {
+  const motion = motions.get(row);
+  motion?.slide?.cancel();
+  const slide = row.animate([{ transform: `translateY(${offset}px)` }, { transform: "none" }], {
+    duration: 420,
+    easing: EASING,
+  });
+  motions.set(row, { opacity: 1, ...motion, slide, offset });
+}
+
+// React has already removed these rows, so copies of them fade out in the same place
+function fadeOutRows(parent: HTMLElement, list: HTMLElement, left: Rows, leaving: Rows) {
+  const copy = list.cloneNode(false) as HTMLElement;
+  copy.classList.add("leaving");
+  copy.inert = true;
+  for (const [key, { row, top }] of left) {
+    const ghost = row.cloneNode(true) as HTMLElement;
+    ghost.style.top = `${top + offsetOf(row)}px`;
+    const opacity = opacityOf(row);
+    copy.append(ghost);
+    const fade = ghost.animate([{ opacity }, { opacity: 0 }], {
+      duration: 150,
+      easing: "ease-out",
+      fill: "forwards",
+    });
+    leaving.set(key, { row: ghost, top });
+    fade.onfinish = () => {
+      ghost.remove();
+      if (leaving.get(key)?.row === ghost) leaving.delete(key);
+      if (!copy.childElementCount) copy.remove();
+    };
+  }
+  parent.append(copy);
+}
+
+function takeOver(leaving: Rows, key: string) {
+  const ghost = leaving.get(key)?.row;
+  if (!ghost) return 0;
+  const opacity = Number(getComputedStyle(ghost).opacity);
+  ghost.style.visibility = "hidden";
+  return opacity;
+}
+
 export function useFlowingList(ref: RefObject<HTMLOListElement | null>, group: string, scene = "") {
   const previous = useRef<{
     group: string;
     scene: string;
     positions: Map<string, number>;
+    rows: Rows;
+    list: HTMLElement;
+    parent: HTMLElement;
   } | null>(null);
+  const leaving = useRef<Rows>(new Map());
 
   useLayoutEffect(() => {
     const list = ref.current;
+    const before = previous.current;
+    const still = prefersReducedMotion() || document.hidden;
+    const onScreen = (parent: HTMLElement, top: number) => {
+      const y = parent.getBoundingClientRect().top + top;
+      return y > -100 && y < innerHeight;
+    };
     if (!list) {
       previous.current = null;
+      if (!before || still || before.group === group) return;
+      const left = [...before.rows].filter(([, { top }]) => onScreen(before.parent, top));
+      fadeOutRows(before.parent, before.list, new Map(left), leaving.current);
       return;
     }
     const rows = [...list.children] as HTMLElement[];
     const positions = new Map(rows.map((row) => [row.dataset.key ?? "", row.offsetTop]));
-    const before = previous.current;
-    previous.current = { group, scene, positions };
+    const parent = list.parentElement!;
+    const placed: Rows = new Map(
+      rows.map((row) => [row.dataset.key ?? "", { row, top: list.offsetTop + row.offsetTop }]),
+    );
+    previous.current = { group, scene, positions, rows: placed, list, parent };
 
-    if (!before || prefersReducedMotion() || document.hidden) return;
+    if (!before || still) return;
 
     if (before.scene !== scene) {
       for (const [n, row] of rows.entries()) {
@@ -146,7 +231,26 @@ export function useFlowingList(ref: RefObject<HTMLOListElement | null>, group: s
       }
       return;
     }
-    if (before.group !== group) return;
+    if (before.group !== group) {
+      if (before.list !== list) return;
+      const left: Rows = new Map();
+      for (const [key, old] of before.rows) {
+        if (!placed.has(key) && onScreen(parent, old.top)) left.set(key, old);
+      }
+      if (left.size) fadeOutRows(parent, before.list, left, leaving.current);
+      for (const [key, { row, top }] of placed) {
+        const old = before.rows.get(key);
+        const shift = old ? old.top + offsetOf(old.row) - top : 0;
+        const visible = onScreen(parent, top);
+        if (!old) {
+          if (visible) fadeIn(row, takeOver(leaving.current, key));
+        } else if (shift && (visible || onScreen(parent, old.top))) {
+          if (Math.abs(shift) < innerHeight) slideFrom(row, shift);
+          else fadeIn(row, 0);
+        }
+      }
+      return;
+    }
 
     const known = (row: HTMLElement) => before.positions.has(row.dataset.key ?? "");
     const moved = (row: HTMLElement) =>

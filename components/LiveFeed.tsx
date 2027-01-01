@@ -301,7 +301,7 @@ export function LiveFeed({ language }: { language: Language }) {
               )}
 
               {count > 0 ? (
-                <ol key={filter.amountOrder} className="rows" ref={listRef}>
+                <ol className="rows" ref={listRef}>
                   {ungrouped
                     ? rows.slice(0, limit).map(({ transfer, block: { number, timestamp } }) =>
                         row(
