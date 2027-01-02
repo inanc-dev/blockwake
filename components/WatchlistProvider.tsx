@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { COINS, isDust, SYMBOLS, transfersOf, type Coin } from "@/lib/coins";
+import { deservesAlert, type AlertRule } from "@/lib/alert-rule";
+import { COINS, SYMBOLS, transfersOf, type Coin } from "@/lib/coins";
 import { formats, translations, type Language } from "@/lib/i18n";
 import { closeGap, followBlocks, type Progress } from "@/lib/gaps";
 import { addressName } from "@/lib/labels";
@@ -22,7 +23,13 @@ const MAX_SEPARATE_NOTIFICATIONS = 3;
 const TOAST_DURATION = 10_000;
 
 // addresses saved before tokens were added have no coin
-export type WatchedAddress = { address: string; name: string; addedAt: number; coin?: Coin };
+export type WatchedAddress = {
+  address: string;
+  name: string;
+  addedAt: number;
+  coin?: Coin;
+  rule?: AlertRule;
+};
 export type Activity = {
   key: string;
   hash: string;
@@ -63,6 +70,7 @@ type Watchlist = Store & {
   watch: (address: string, name: string) => void;
   rename: (address: string, name: string) => void;
   unwatch: (address: string) => void;
+  setRule: (address: string, rule: AlertRule) => void;
   setNotifications: (enabled: boolean) => void;
   setSound: (enabled: boolean) => void;
   markSeen: () => void;
@@ -73,6 +81,9 @@ export function useWatchlist() {
   if (!context) throw new Error("useWatchlist needs a WatchlistProvider");
   return context;
 }
+
+const ruleOf = (store: Store, address: string) =>
+  store.watchlist.find((w) => w.address === address)?.rule;
 
 function parse(raw: string | null): Store {
   try {
@@ -189,7 +200,7 @@ export function WatchlistProvider({
     const fresh = arrived.filter(
       (item) =>
         Date.now() / 1000 - item.timestamp < MAX_NOTIFICATION_AGE &&
-        !isDust(item.amount, item.coin, prices),
+        deservesAlert(item, ruleOf(store, item.address), prices),
     );
     if (!fresh.length) return;
     const t = translations[language];
@@ -255,7 +266,7 @@ export function WatchlistProvider({
     const added = transfers
       .filter((tx) => watched && tx.timestamp >= watched.addedAt)
       .map((tx) => ({ ...tx, address }));
-    missed.current += added.filter((tx) => !isDust(tx.amount, tx.coin, prices)).length;
+    missed.current += added.filter((tx) => deservesAlert(tx, watched?.rule, prices)).length;
     setStore((current) => {
       if (!current) return current;
       const known = new Set(current.activity.map((item) => item.address + item.key));
@@ -291,7 +302,9 @@ export function WatchlistProvider({
       ...current,
       ready: store !== null,
       unseenCount: current.activity.filter(
-        (item) => item.timestamp > current.seenAt && !isDust(item.amount, item.coin, prices),
+        (item) =>
+          item.timestamp > current.seenAt &&
+          deservesAlert(item, ruleOf(current, item.address), prices),
       ).length,
       watch: (address, name) =>
         update((s) => ({
@@ -310,6 +323,10 @@ export function WatchlistProvider({
         update((s) => ({
           watchlist: s.watchlist.filter((w) => w.address !== address),
           activity: s.activity.filter((item) => item.address !== address),
+        })),
+      setRule: (address, rule) =>
+        update((s) => ({
+          watchlist: s.watchlist.map((w) => (w.address === address ? { ...w, rule } : w)),
         })),
       setNotifications: (notifications) => update(() => ({ notifications })),
       setSound: (sound) => update(() => ({ sound })),

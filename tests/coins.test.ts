@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { numberToHex, padHex, type Hex } from "viem";
-import { inEth, isDust, netGains, returnedToStart, transfersOf } from "../lib/coins";
+import { inEth, netGains, returnedToStart, transfersOf } from "../lib/coins";
 import { rowSize } from "../lib/size";
 import { readTokenTransfers, type Log } from "../lib/token-transfers";
 import type { Block } from "../lib/types";
@@ -117,12 +117,4 @@ test("recognises a block whose tokens all went back to where they started", () =
   assert.equal(returnedToStart(withTokens(...loop), "wbtc"), true);
   assert.equal(returnedToStart(withTokens(loop[0]), "wbtc"), false);
   assert.equal(returnedToStart(withTokens(), "wbtc"), false, "nothing moved");
-});
-
-test("treats less than a dollar as dust", () => {
-  const prices = { eth: 2_000, wbtc: 50_000 };
-  assert.equal(isDust(0.0004, "eth", prices), true);
-  assert.equal(isDust(0.001, "eth", prices), false);
-  assert.equal(isDust(0.0004, "wbtc", prices), false);
-  assert.equal(isDust(0.0004, "usdt", prices), false, "the price is unknown");
 });

@@ -7,6 +7,7 @@ import {
   DEFAULT_FILTER,
   DIRECTIONS,
   parseRange,
+  rangeText,
   type HistoryFilter,
 } from "@/lib/history-filter";
 import { formats, translations, type Language } from "@/lib/i18n";
@@ -56,18 +57,11 @@ export function FilterPanel({
           {!amountOnly && (
             <section>
               <h3>{t.directionHeading}</h3>
-              <div className="segmented">
-                {DIRECTIONS.map((d) => (
-                  <Option
-                    key={d}
-                    selected={filter.direction === d}
-                    arrow={ARROWS[d]}
-                    select={() => patch({ direction: d })}
-                  >
-                    {d === "all" ? t.all : t.directions[d]}
-                  </Option>
-                ))}
-              </div>
+              <DirectionChoice
+                selected={filter.direction}
+                select={(direction) => patch({ direction })}
+                language={language}
+              />
             </section>
           )}
 
@@ -133,6 +127,27 @@ export function FilterPanel({
   );
 }
 
+export function DirectionChoice({
+  selected,
+  select,
+  language,
+}: {
+  selected: HistoryFilter["direction"];
+  select: (direction: HistoryFilter["direction"]) => void;
+  language: Language;
+}) {
+  const t = translations[language];
+  return (
+    <div className="segmented">
+      {DIRECTIONS.map((d) => (
+        <Option key={d} selected={selected === d} arrow={ARROWS[d]} select={() => select(d)}>
+          {d === "all" ? t.all : t.directions[d]}
+        </Option>
+      ))}
+    </div>
+  );
+}
+
 function Option({
   selected,
   arrow,
@@ -166,8 +181,7 @@ export function FilterChips({
     chips.push([t.directions[filter.direction], { direction: "all" }]);
   }
   if (min || max) {
-    const range = min && max ? `${min} – ${max}` : min ? `≥ ${min}` : `≤ ${max}`;
-    chips.push([`${range} ${symbol}`, { min: "", max: "" }]);
+    chips.push([`${rangeText(min, max)} ${symbol}`, { min: "", max: "" }]);
   }
   if (filter.date !== "newest") chips.push([t.sortOptions.oldest, { date: "newest" }]);
   if (filter.amountOrder) {

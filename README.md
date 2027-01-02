@@ -12,7 +12,7 @@ A live view of ETH, USDT, USDC and WBTC moving on Ethereum. Every block leaves a
 - **Exchange labels** for 794 wallets of 19 exchanges, including Binance, Coinbase, OKX, Kraken and Paribu.
 - **Search and filters** by address, transaction hash, block number, exchange name or amount range.
 - **Address pages** with the balance and history of each coin, filtered by direction and amount, sorted by date or size.
-- **Watchlist** with in-app alerts, desktop notifications and separate sounds for incoming and outgoing transfers.
+- **Watchlist** with in-app alerts, desktop notifications and separate sounds for incoming and outgoing transfers. Each address has its own rule for direction and dollar range.
 - **English and Turkish**, on desktop and mobile.
 
 There is no wallet connection, account or database. The watchlist stays in the browser.

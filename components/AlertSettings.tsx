@@ -4,12 +4,15 @@ import { useEffect, useState } from "react";
 import { translations, type Language } from "@/lib/i18n";
 import { notify } from "@/lib/notification";
 import { playSound } from "@/lib/sound";
+import { AddressRule } from "./AddressRule";
 import { PopoverPanel } from "./PopoverPanel";
-import { useWatchlist } from "./WatchlistProvider";
+import { useWatchlist, type WatchedAddress } from "./WatchlistProvider";
 
-const BELL = "M4 14V9a6 6 0 0 1 12 0v5l1.5 2h-15zM8 18.5h4";
+export const BELL = "M4 14V9a6 6 0 0 1 12 0v5l1.5 2h-15zM8 18.5h4";
 
-export function AlertSettings({ language }: { language: Language }) {
+type Props = { watched?: WatchedAddress; language: Language };
+
+export function AlertSettings({ watched, language }: Props) {
   const t = translations[language];
   const { notifications, setNotifications, sound, setSound } = useWatchlist();
   const [permission, setPermission] = useState<NotificationPermission | "unsupported">("default");
@@ -47,7 +50,10 @@ export function AlertSettings({ language }: { language: Language }) {
     >
       {() => (
         <>
+          {watched && <AddressRule key={language} watched={watched} language={language} />}
+
           <section className="setting">
+            {watched && <h3>{t.alertEverywhere}</h3>}
             <Switch
               name={t.desktop}
               note={

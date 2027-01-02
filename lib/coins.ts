@@ -68,11 +68,6 @@ export const movedIn = (block: Block, coin: Coin) =>
 export const returnedToStart = (block: Block, coin: Coin) =>
   coin !== "eth" && transfersOf(block, coin).length > 0 && movedIn(block, coin) === 0;
 
-export function isDust(amount: number, coin: Coin, prices: Prices) {
-  const price = prices[coin];
-  return price !== undefined && amount * price < 1;
-}
-
 export function inEth(amount: number, coin: Coin, prices: Prices) {
   if (coin === "eth") return amount;
   const price = prices[coin];

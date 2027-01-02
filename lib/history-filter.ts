@@ -13,6 +13,8 @@ export type HistoryFilter = {
   max: string;
 };
 
+export type Range = Pick<HistoryFilter, "min" | "max">;
+
 export const DEFAULT_FILTER: HistoryFilter = {
   direction: "all",
   date: "newest",
@@ -45,7 +47,7 @@ export function translateFilter(
   return { ...f, min: convert(f.min), max: convert(f.max) };
 }
 
-export function parseRange(f: HistoryFilter, language: Language) {
+export function parseRange(f: Range, language: Language) {
   const [a, b] = [parseAmount(f.min, language), parseAmount(f.max, language)];
   const low = typeof a === "number" ? a : 0;
   const high = typeof b === "number" ? b : Infinity;
@@ -61,6 +63,9 @@ export const withValidRange = (
 
 export const amountMatches = (eth: number, { low, high, invalid }: ReturnType<typeof parseRange>) =>
   invalid || (eth >= low - EPSILON && eth <= high + EPSILON);
+
+export const rangeText = (min: string, max: string) =>
+  min && max ? `${min} – ${max}` : min ? `≥ ${min}` : max && `≤ ${max}`;
 
 const hasRange = (f: HistoryFilter) => f.min.trim() !== "" || f.max.trim() !== "";
 

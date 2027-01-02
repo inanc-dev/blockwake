@@ -1,9 +1,10 @@
 "use client";
 
 import { useMemo } from "react";
-import { parseAmount, parseRange, type HistoryFilter } from "@/lib/history-filter";
+import { parseAmount, type HistoryFilter } from "@/lib/history-filter";
 import { formats, translations, type Language } from "@/lib/i18n";
 import { useMorph } from "./motion";
+import { RangeInputs } from "./RangeInputs";
 
 const BINS = 28;
 const SMALLEST = 0.0001;
@@ -19,7 +20,6 @@ type Props = {
 export function AmountRange({ amounts, filter, onChange, language }: Props) {
   const t = translations[language];
   const { rowAmount, rounded } = formats[language];
-  const { invalid } = parseRange(filter, language);
 
   const { lowest, highest, heights } = useMemo(() => {
     const filled = amounts.filter((eth) => eth >= SMALLEST);
@@ -107,28 +107,12 @@ export function AmountRange({ amounts, filter, onChange, language }: Props) {
         />
       </div>
 
-      <div className="range-inputs">
-        {(["min", "max"] as const).map((field) => (
-          <label key={field}>
-            <span>{field === "min" ? t.minLabel : t.maxLabel}</span>
-            <input
-              type="text"
-              inputMode="decimal"
-              autoComplete="off"
-              placeholder={rowAmount(field === "min" ? lowest : highest)}
-              value={filter[field]}
-              aria-invalid={invalid}
-              maxLength={16}
-              onChange={(e) => onChange({ [field]: e.target.value.replace(/[^\d.,]/g, "") })}
-            />
-          </label>
-        ))}
-      </div>
-      {invalid && (
-        <p className="range-error" role="alert">
-          {t.invalidRange}
-        </p>
-      )}
+      <RangeInputs
+        range={filter}
+        placeholders={{ min: rowAmount(lowest), max: rowAmount(highest) }}
+        onChange={onChange}
+        language={language}
+      />
     </div>
   );
 }

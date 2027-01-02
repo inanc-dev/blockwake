@@ -17,10 +17,15 @@
 .hero:has(.panel[data-open="true"]) {
   z-index: 30;
   overflow: visible;
+  overflow-x: clip;
 }
 
 .setting {
   display: grid;
+}
+
+.setting .segmented {
+  flex: none;
 }
 
 .setting + .setting {

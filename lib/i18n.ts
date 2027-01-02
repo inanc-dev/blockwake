@@ -137,8 +137,10 @@ const tr = {
   noMovement: "henüz hareket yok",
   noActivity: "Takip ettiğin adreslerde yeni bir hareket olunca burada görünür.",
   watchlistNote:
-    "Takip listesi yalnızca bu tarayıcıda saklanır. Bildirimler site bir sekmede açıkken gelir, kaçırdığın hareketler döndüğünde listeye eklenir. Doğrudan ETH ile USDT, USDC ve WBTC transferleri kapsanır. 1 doların altındaki hareketler listelenir ama uyarı vermez. Dolar değerleri güncel fiyatla hesaplanır.",
+    "Takip listesi yalnızca bu tarayıcıda saklanır. Bildirimler site bir sekmede açıkken gelir, kaçırdığın hareketler döndüğünde listeye eklenir. Doğrudan ETH ile USDT, USDC ve WBTC transferleri kapsanır. Hangi hareketlerin bildirileceğini adresin sayfasında seçebilirsin, seçmezsen 1 dolar ve üzeri bildirilir. Diğerleri yalnızca listelenir. Dolar değerleri güncel fiyatla hesaplanır.",
   alerts: "Bildirimler",
+  alertHere: "Bu adreste bildir",
+  alertEverywhere: "Tüm adresler için",
   desktop: "Masaüstü bildirimi",
   desktopNote: "Başka bir sekmedeyken de haber verir",
   notificationsBlocked: "Tarayıcın engellemiş, site ayarlarından izin ver",
@@ -351,8 +353,10 @@ const en: typeof tr = {
   noMovement: "no movement yet",
   noActivity: "New transfers on the addresses you watch will appear here.",
   watchlistNote:
-    "Your watchlist is stored only in this browser. Alerts arrive while the site is open in a tab, and what you missed is added when you come back. Direct ETH transfers, USDT, USDC and WBTC are covered. Transfers worth less than $1 are listed without an alert. Dollar values use the current price.",
+    "Your watchlist is stored only in this browser. Alerts arrive while the site is open in a tab, and what you missed is added when you come back. Direct ETH transfers, USDT, USDC and WBTC are covered. You can choose which transfers alert you on the page of each address, otherwise it is $1 and up. The rest are only listed. Dollar values use the current price.",
   alerts: "Alerts",
+  alertHere: "Alert me on this address",
+  alertEverywhere: "For all addresses",
   desktop: "Desktop notification",
   desktopNote: "Reaches you while you are in another tab",
   notificationsBlocked: "Blocked by your browser, allow it in site settings",

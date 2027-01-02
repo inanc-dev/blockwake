@@ -142,7 +142,7 @@ export function AddressHistory({ address, requestedCoin, language }: Props) {
                 <WatchTransition>
                   {watched ? (
                     <div className="watching">
-                      <AlertSettings language={language} />
+                      <AlertSettings watched={watched} language={language} />
                       <button
                         type="button"
                         className="unwatch"
