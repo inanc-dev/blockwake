@@ -80,6 +80,7 @@ Labels live in [`lib/exchanges.json`](lib/exchanges.json) and were put together 
 - [dawsbot/eth-labels](https://github.com/dawsbot/eth-labels) and [brianleect/etherscan-labels](https://github.com/brianleect/etherscan-labels), both MIT licensed ([notices](THIRD_PARTY_NOTICES.md))
 - the exchange wallet lists in [DefiLlama-Adapters](https://github.com/DefiLlama/DefiLlama-Adapters)
 - press coverage for one Robinhood address
+- name tags on Etherscan for eight addresses found while checking large exchange transfers
 
 They are not equally certain. Many rest on public labels and on-chain links between wallets rather than on a statement from the exchange, and the evidence for BtcTurk is the weakest. Treat a label as a hint, not as proof of ownership.
 
