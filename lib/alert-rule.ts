@@ -12,7 +12,7 @@ export type AlertRule = {
 };
 export const DEFAULT_RULE: AlertRule = { direction: "all", min: null, max: null };
 
-type Movement = {
+export type Movement = {
   address: string;
   counterparty: string | null;
   incoming: boolean;

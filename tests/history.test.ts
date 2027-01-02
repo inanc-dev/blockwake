@@ -98,3 +98,22 @@ test("reads what moved between two blocks, in all coins", async (t) => {
     ],
   );
 });
+
+test("does not lose a large missed transfer behind many small ones", async (t) => {
+  t.mock.method(globalThis, "fetch", async (url: string | URL) => {
+    const tokens = new URL(url).searchParams.get("action") === "tokentx";
+    const small = Array.from({ length: 300 }, (_, i) => ({
+      ...row(`0x${i + 10}`, "5000000"),
+      timeStamp: "500",
+    }));
+    return Response.json({
+      status: "1",
+      message: "OK",
+      result: tokens ? [...small, row("0x1", "5000000000000")] : [],
+    });
+  });
+
+  const transfers = await getMissed(ADDRESS, 30, 40);
+  assert.equal(transfers.length, 301);
+  assert.equal(transfers.at(-1)?.amount, 5_000_000);
+});

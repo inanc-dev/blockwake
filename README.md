@@ -69,7 +69,8 @@ The main pieces are in [`lib/block-feed.ts`](lib/block-feed.ts), [`lib/history.t
 ## Limitations
 
 - For ETH only direct transfers are covered. ETH moved inside contract calls is not listed, so a balance can change without a matching row.
-- Alerts arrive while the site is open in a tab. Transfers missed in the meantime are added to the watchlist afterwards, up to 100 for each address.
+- Alerts arrive while the site is open in a tab. Transfers missed in the meantime are added to the watchlist afterwards from the last 1,000 transactions and 1,000 token transfers of each address.
+- The watchlist keeps 100 transfers for each address. When it is full, those outside the alert rule make room first.
 - Dollar values use the current price, not the price at the time of the transfer.
 
 ## Label sources

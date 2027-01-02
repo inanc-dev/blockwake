@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { trimActivity } from "@/lib/activity";
 import { deservesAlert, type AlertRule } from "@/lib/alert-rule";
 import { COINS, SYMBOLS, transfersOf, type Coin } from "@/lib/coins";
 import { formats, translations, type Language } from "@/lib/i18n";
@@ -17,7 +18,6 @@ import { Stone } from "./Stone";
 import { useMissed } from "./useMissed";
 
 const STORAGE_KEY = "blockwake-watchlist";
-const MAX_ACTIVITY = 100;
 const MAX_NOTIFICATION_AGE = 120;
 const MAX_SEPARATE_NOTIFICATIONS = 3;
 const TOAST_DURATION = 10_000;
@@ -191,9 +191,7 @@ export function WatchlistProvider({
       (current) =>
         current && {
           ...current,
-          activity: [...arrived, ...current.activity]
-            .sort((a, b) => b.timestamp - a.timestamp)
-            .slice(0, MAX_ACTIVITY),
+          activity: trimActivity([...arrived, ...current.activity], current.watchlist, prices),
         },
     );
 
@@ -273,12 +271,11 @@ export function WatchlistProvider({
       return {
         ...current,
         gaps: closeGap(current.gaps, gap, address),
-        activity: [
-          ...current.activity,
-          ...added.filter((item) => !known.has(item.address + item.key)),
-        ]
-          .sort((a, b) => b.timestamp - a.timestamp)
-          .slice(0, MAX_ACTIVITY),
+        activity: trimActivity(
+          [...current.activity, ...added.filter((item) => !known.has(item.address + item.key))],
+          current.watchlist,
+          prices,
+        ),
       };
     });
     if (store!.gaps.length > 1 || gap.addresses.length > 1 || !missed.current) return;

@@ -16,7 +16,6 @@ const MAX_QUEUE_WAIT = 8_000;
 // address pages go first, missed transfers can wait
 const MAX_MISSED_WAIT = 3_000;
 const MISSED_SCANNED = 1_000;
-const MISSED_SHOWN = 100;
 
 type RawTransaction = {
   hash: string;
@@ -118,9 +117,7 @@ async function loadMissed(address: string, after: number, before: number) {
       amount: entry.amount,
       timestamp: entry.timestamp!,
     }));
-  })
-    .sort((a, b) => b.timestamp - a.timestamp)
-    .slice(0, MISSED_SHOWN);
+  }).sort((a, b) => b.timestamp - a.timestamp);
 }
 
 export const getHistory = (query: HistoryQuery) => cached(JSON.stringify(query), () => load(query));
