@@ -212,12 +212,25 @@ footer {
 }
 
 .sources a,
-.source-code {
+.footer-links > * {
   color: var(--soft);
 }
 
-.source-code {
+.footer-links {
+  display: flex;
+  gap: 1.5rem;
+}
+
+.footer-links > :is(a, button) {
+  padding: 0;
+  background: none;
+  border: 0;
   font-weight: 600;
+  transition: color 0.2s;
+}
+
+.footer-links > button:hover {
+  color: var(--accent);
 }
 
 @media (max-width: 44rem) {
@@ -231,13 +244,13 @@ footer {
     margin-left: 0;
   }
 
-  .source-code {
+  .footer-links {
     margin-left: auto;
   }
 }
 
-@media (max-width: 22rem) {
-  .source-code {
+@media (max-width: 30rem) {
+  .footer-links {
     order: 2;
     margin-left: 0;
   }

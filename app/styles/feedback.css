@@ -1,0 +1,106 @@
+.feedback {
+  position: relative;
+  color: var(--text);
+}
+
+.feedback form {
+  display: grid;
+  gap: 0.75rem;
+  transition: opacity 200ms ease;
+}
+
+.feedback[data-sent="true"] form {
+  opacity: 0;
+}
+
+.feedback :is(textarea, input) {
+  width: 100%;
+  padding: 0.7rem 0.9rem;
+  background: var(--deep);
+  border: 1px solid var(--border);
+  outline: 0;
+  /* iOS zooms in on fields below 16px */
+  font: 400 1rem/1.5 var(--font-body);
+  color: var(--text);
+  transition: border-color 200ms ease;
+}
+
+.feedback textarea {
+  display: block;
+  resize: none;
+}
+
+.feedback :is(textarea, input):focus {
+  border-color: var(--accent);
+}
+
+.feedback ::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+
+.feedback form > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.feedback p {
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+
+.feedback p[role="alert"] {
+  font-weight: 600;
+  color: var(--text);
+}
+
+.feedback form button {
+  flex: none;
+  min-width: 8rem;
+  min-height: 2.75rem;
+  padding: 0 1.4rem;
+  background: var(--text);
+  border: 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--bg);
+  transition:
+    background-color 200ms ease,
+    opacity 200ms ease;
+}
+
+.feedback form button:hover:enabled {
+  background: var(--accent);
+}
+
+.feedback form button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.feedback .feedback-sent {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 1.0625rem;
+  font-weight: 600;
+  text-align: center;
+  color: var(--text);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 300ms ease 150ms;
+}
+
+.feedback[data-sent="true"] .feedback-sent {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .feedback form,
+  .feedback .feedback-sent {
+    transition: none;
+  }
+}

@@ -1,4 +1,5 @@
 import { translations, type Language } from "@/lib/i18n";
+import { Feedback } from "./Feedback";
 import { LanguageSwitch } from "./LanguageSwitch";
 
 const SOURCES = [
@@ -30,14 +31,12 @@ export function Footer({ note, language }: { note: string; language: Language })
             </a>
           ))}
         </span>
-        <a
-          className="source-code"
-          href="https://github.com/inanc-dev/blockwake"
-          target="_blank"
-          rel="noreferrer"
-        >
-          {t.sourceCode}
-        </a>
+        <span className="footer-links">
+          <Feedback language={language} />
+          <a href="https://github.com/inanc-dev/blockwake" target="_blank" rel="noreferrer">
+            {t.sourceCode}
+          </a>
+        </span>
       </div>
     </footer>
   );

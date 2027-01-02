@@ -14,6 +14,7 @@ Every setting is optional. Copy `.env.example` to `.env.local` to change them.
 | `MAX_STREAMS_PER_CLIENT` | `10`                                  | Open live feeds for one visitor                    |
 | `MAX_STREAMS`            | `1000`                                | Open live feeds in total                           |
 | `VISITOR_RPC_PER_MINUTE` | `1200`                                | RPC calls a minute for lookups, 10% per visitor    |
+| `FEEDBACK_WEBHOOK_URL`   |                                       | Discord webhook, turns on the feedback form        |
 
 ## Hosting
 

@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Martian_Mono, Montserrat } from "next/font/google";
 import { CoinProvider } from "@/components/CoinProvider";
+import { FeedbackProvider } from "@/components/FeedbackProvider";
 import { FeedProvider } from "@/components/FeedProvider";
 import { WatchlistProvider } from "@/components/WatchlistProvider";
 import { detectLanguage } from "@/lib/detect-language";
@@ -11,6 +12,7 @@ import "./styles/hero.css";
 import "./styles/list.css";
 import "./styles/panel.css";
 import "./styles/dialog.css";
+import "./styles/feedback.css";
 import "./styles/copy.css";
 import "./styles/price.css";
 import "./styles/transitions.css";
@@ -38,7 +40,11 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       <body>
         <FeedProvider>
           <CoinProvider>
-            <WatchlistProvider language={language}>{children}</WatchlistProvider>
+            <WatchlistProvider language={language}>
+              <FeedbackProvider enabled={!!process.env.FEEDBACK_WEBHOOK_URL}>
+                {children}
+              </FeedbackProvider>
+            </WatchlistProvider>
           </CoinProvider>
         </FeedProvider>
       </body>
